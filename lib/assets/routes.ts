@@ -106,6 +106,12 @@ export const DATA_ROUTES: DataRoute[] = [
 
   // ── Hints: the suite points, a person finishes ─────────────────────────────
   {
+    id: 'shop-to-stores', fact: 'A shop on a selling platform: Etsy, Amazon, eBay, Gumroad, Whop, Shopify, Big Cartel, Redbubble', from: ['shop'],
+    to: 'Ecommerce → Stores', href: '/dashboard/ecommerce/stores', store: 'stores',
+    rule: 'A shop address on a known selling platform is added to Stores as a live store, once per address. A store already there on the same platform with no address gets the address instead. Nothing a person set is changed.',
+    status: 'live',
+  },
+  {
     id: 'store-connection', fact: 'The shop runs on WooCommerce or Shopify', from: ['shop', 'website'],
     to: 'Settings → Connections', href: '/admin/connections', store: 'api_keys (woocommerce_*)',
     rule: 'The suite cannot read orders without keys, so it shows "connect the store" on the asset. The store address is not saved for you: it also changes which domain the SEO tools use.',

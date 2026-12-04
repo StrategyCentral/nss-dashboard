@@ -21,6 +21,8 @@ import { findFreshLookup, saveLookup } from '../seo-store';
 import { hostOf, isOwnHost } from './kinds';
 import type { Facts } from './scan';
 import { addSuggestions, type AssetRow, type Routed } from './store';
+import { addStoreFromAsset } from '../stores';
+import { ASSET_SHOP_TO_STORE } from '../store-platforms';
 
 const BACKLINK_ROWS = 100;
 
@@ -110,6 +112,15 @@ async function backlinkProfileRoute(asset: AssetRow, facts: Facts, opts: ApplyOp
   }
 }
 
+/** A shop on a known selling platform becomes a store under Ecommerce → Stores, once. */
+function shopToStoresRoute(asset: AssetRow): string {
+  if (asset.kind !== 'shop' || asset.state !== 'active') return '';
+  const key = ASSET_SHOP_TO_STORE[asset.platform];
+  if (!key) return '';
+  const out = addStoreFromAsset(key, asset.url, asset.handle);
+  return out === 'added' ? 'Added to Ecommerce → Stores.' : out === 'exists' ? 'Already under Ecommerce → Stores.' : '';
+}
+
 /**
  * Run every live route for one scanned asset. A writer that throws is logged
  * and skipped, so one bad route never loses the scan.
@@ -126,6 +137,7 @@ export async function applyRoutes(asset: AssetRow, facts: Facts, opts: ApplyOpti
   };
 
   await run('site-domain', () => siteDomainRoute(asset));
+  await run('shop-to-stores', () => shopToStoresRoute(asset));
   if (facts.readable) {
     await run('links-to-site', () => linksToSiteRoute(asset, facts));
     await run('profiles-found', () => profilesFoundRoute(asset, facts, opts.siteDomain));
