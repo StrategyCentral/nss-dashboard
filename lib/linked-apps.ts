@@ -11,12 +11,12 @@ import jwt from 'jsonwebtoken';
  * The ticket names the customer account on screen, and Influence and Lead
  * Shop keep one workspace per account: switch website in the suite and the
  * app shows that website's data. Tube Stats has no login (Google sign-in
- * happens inside it). The Backlink Engine is one shared engine for now, so
- * only ACE staff see it.
+ * happens inside it). The Backlink Engine and the Longtail Trawler are each
+ * one shared engine for now, so only ACE staff see them.
  *
  * URLs can be overridden per app with an env var, e.g. LEAD_SHOP_URL.
  */
-export type LinkedAppSlug = 'influence' | 'tube-stats' | 'lead-shop' | 'backlink-engine';
+export type LinkedAppSlug = 'influence' | 'tube-stats' | 'lead-shop' | 'backlink-engine' | 'longtail-trawler';
 
 export interface LinkedApp {
   slug: LinkedAppSlug;
@@ -57,6 +57,15 @@ export const LINKED_APPS: Record<LinkedAppSlug, LinkedApp> = {
     name: 'Backlink Engine',
     blurb: 'Syndicates new posts, tracks directory listings and watches for journalist requests',
     url: process.env.BACKLINK_ENGINE_URL || 'https://ace-backlink-engine-production.up.railway.app',
+    sso: true,
+    ssoPath: '/sso',
+    staffOnly: true,
+  },
+  'longtail-trawler': {
+    slug: 'longtail-trawler',
+    name: 'Longtail Trawler',
+    blurb: 'Finds long-tail keywords worth owning: probe pages on test domains, judged by Search Console clicks',
+    url: process.env.LONGTAIL_TRAWLER_URL || 'https://ace-longtail-trawler-production.up.railway.app',
     sso: true,
     ssoPath: '/sso',
     staffOnly: true,

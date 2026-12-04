@@ -1266,11 +1266,11 @@ export default function SeoPage() {
   const [addKwForm, setAddKwForm] = useState({ keyword: '', url: '', category: 'Waxing', volume: '', position: '' });
   const [saving, setSaving] = useState(false);
   const [source, setSource] = useState('demo');
-  const [mainTab, setMainTab] = useState<'rankings'|'structure'|'links'|'articles'|'audit'|'research'|'backlinks'|'tracker'|'engine'>('rankings');
+  const [mainTab, setMainTab] = useState<'rankings'|'structure'|'links'|'articles'|'audit'|'research'|'backlinks'|'tracker'|'engine'|'trawler'>('rankings');
   // Keyword handed from Keyword Research to the Article Writer.
   const [writeKeyword, setWriteKeyword] = useState('');
   const [isAdmin, setIsAdmin] = useState(false);
-  // The Backlink Engine is one shared engine for now: ACE staff only.
+  // The Backlink Engine and the Longtail Trawler are each one shared engine for now: ACE staff only.
   const [isStaff, setIsStaff] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState<string | null>(null);
@@ -1382,6 +1382,7 @@ export default function SeoPage() {
         <button style={TAB_STYLE(mainTab === 'rankings', '#a8cf45')} onClick={() => setMainTab('rankings')}>◎ Rankings</button>
         <button style={TAB_STYLE(mainTab === 'tracker', '#a8cf45')} onClick={() => setMainTab('tracker')}>↕ Rank Tracker</button>
         <button style={TAB_STYLE(mainTab === 'research', '#ffe600')} onClick={() => setMainTab('research')}>⌕ Keyword Research</button>
+        {isStaff && <button style={TAB_STYLE(mainTab === 'trawler', '#ffe600')} onClick={() => setMainTab('trawler')}>⚓ Trawler</button>}
         <button style={TAB_STYLE(mainTab === 'articles', '#ffe600')} onClick={() => setMainTab('articles')}>✎ Article Writer</button>
         <button style={TAB_STYLE(mainTab === 'audit', '#04aae8')} onClick={() => setMainTab('audit')}>✓ Site Audit</button>
         <button style={TAB_STYLE(mainTab === 'structure', '#04aae8')} onClick={() => setMainTab('structure')}>⊞ Site Structure</button>
@@ -1602,6 +1603,10 @@ export default function SeoPage() {
       {mainTab === 'engine' && isStaff && (
         <LinkedAppFrame compact slug="backlink-engine" name="Backlink Engine" accent="#ff1e8e"
           blurb="Syndicates new posts, tracks directory listings and watches for journalist requests" />
+      )}
+      {mainTab === 'trawler' && isStaff && (
+        <LinkedAppFrame compact slug="longtail-trawler" name="Longtail Trawler" accent="#ffe600"
+          blurb="Finds long-tail keywords worth owning: probe pages on test domains, judged by Search Console clicks" />
       )}
 
     </div>
