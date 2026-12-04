@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import { AssetDraftBox, EMPTY_DRAFTS, readDrafts, type AssetDrafts } from './AssetDraftBox';
 
 const CONDENSED = "'Barlow Condensed',sans-serif";
 
@@ -82,8 +84,18 @@ export function AccountSwitcher({ me, side = 'left', width = '100%' }: { me: Nav
   const { open, setOpen, ref } = useMenu();
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: '', domain: '' });
+  const [drafts, setDrafts] = useState<AssetDrafts>(EMPTY_DRAFTS);
+  const [backlinks, setBacklinks] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  // Escape closes the Add website window (unless it is mid-save).
+  useEffect(() => {
+    if (!adding) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) setAdding(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [adding, busy]);
 
   if (!me.platform) {
     return <div style={{ fontSize: 12, fontWeight: 600, lineHeight: 1.3 }}>{me.account.name}</div>;
@@ -109,14 +121,29 @@ export function AccountSwitcher({ me, side = 'left', width = '100%' }: { me: Nav
     setError(''); setBusy(true);
     const created = await post({ action: 'create', name: form.name, domain: form.domain });
     if (!created.ok) { setError(created.d.error || 'Could not add the website.'); setBusy(false); return; }
-    // Open the new website straight away: its Connections page is the next step.
+    // Open the new website straight away, so everything below is saved into it.
     const switched = await post({ action: 'switch', id: created.d.account.id });
-    if (switched.ok) window.location.href = '/admin/connections'; else window.location.reload();
+    if (!switched.ok) { window.location.reload(); return; }
+    // The website itself is the first asset; the rest follow in the order typed.
+    const domain: string = created.d.account.domain || '';
+    const items = [
+      ...(domain ? [{ url: domain, kind: 'website' }] : []),
+      ...readDrafts(drafts, domain).items.map(i => ({ url: i.url, kind: i.kind })),
+    ];
+    if (items.length) {
+      await fetch('/api/assets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'add', items }) }).catch(() => null);
+    }
+    // Project Assets scans what was just added and shows where each piece of data went.
+    window.location.href = `/admin/assets?scan=1${backlinks ? '&backlinks=1' : ''}`;
+  }
+
+  function startAdding() {
+    setForm({ name: '', domain: '' }); setDrafts(EMPTY_DRAFTS); setError(''); setOpen(false); setAdding(true);
   }
 
   return (
     <div ref={ref} style={{ position: 'relative', width }}>
-      <button type="button" aria-haspopup="listbox" aria-expanded={open} aria-label="Switch website" onClick={() => { setOpen(o => !o); setAdding(false); setError(''); }}
+      <button type="button" aria-haspopup="listbox" aria-expanded={open} aria-label="Switch website" onClick={() => setOpen(o => !o)}
         style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, width: '100%', padding: '6px 10px', borderRadius: 6, cursor: 'pointer',
           background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border)', color: 'var(--text)', fontSize: 12, fontWeight: 600, textAlign: 'left' }}>
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{me.account.name}</span>
@@ -144,31 +171,61 @@ export function AccountSwitcher({ me, side = 'left', width = '100%' }: { me: Nav
 
           {canAdd && (
             <div style={{ borderTop: '1px solid var(--border)', marginTop: 6, paddingTop: 6 }}>
-              {!adding ? (
-                <>
-                  <button type="button" onClick={() => setAdding(true)} className="nav-item" style={{ ...rowStyle, color: 'var(--pink)', fontWeight: 600 }}>
-                    <span style={{ width: 14, flexShrink: 0 }}>+</span><span>Add website</span>
-                  </button>
-                  <Link href="/admin/customers" onClick={() => setOpen(false)} className="nav-item" style={{ ...rowStyle, color: 'var(--muted)' }}>
-                    <span style={{ width: 14, flexShrink: 0 }}>▣</span><span>Manage websites</span>
-                  </Link>
-                </>
-              ) : (
-                <form onSubmit={add} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '4px 6px 6px' }}>
-                  <input className="form-input" autoFocus required placeholder="Name, e.g. Cam Wells Paving" value={form.name}
-                    onChange={e => setForm(f => ({ ...f, name: e.target.value }))} style={{ fontSize: 12, padding: '7px 9px' }} />
-                  <input className="form-input" placeholder="Website, e.g. camwellspaving.com.au" value={form.domain}
-                    onChange={e => setForm(f => ({ ...f, domain: e.target.value }))} style={{ fontSize: 12, padding: '7px 9px' }} />
-                  {error && <div style={{ fontSize: 11, color: '#ff6b6b' }}>{error}</div>}
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button type="submit" disabled={busy} className="btn btn-pink" style={{ flex: 1, fontSize: 12, padding: '7px 10px', opacity: busy ? 0.7 : 1 }}>{busy ? 'Adding…' : 'Add and open'}</button>
-                    <button type="button" onClick={() => { setAdding(false); setError(''); }} className="btn btn-ghost" style={{ fontSize: 12, padding: '7px 10px' }}>Cancel</button>
-                  </div>
-                </form>
-              )}
+              <button type="button" onClick={startAdding} className="nav-item" style={{ ...rowStyle, color: 'var(--pink)', fontWeight: 600 }}>
+                <span style={{ width: 14, flexShrink: 0 }}>+</span><span>Add website</span>
+              </button>
+              <Link href="/admin/assets" onClick={() => setOpen(false)} className="nav-item" style={{ ...rowStyle, color: 'var(--muted)' }}>
+                <span style={{ width: 14, flexShrink: 0 }}>◫</span><span>This website&apos;s assets</span>
+              </Link>
+              <Link href="/admin/customers" onClick={() => setOpen(false)} className="nav-item" style={{ ...rowStyle, color: 'var(--muted)' }}>
+                <span style={{ width: 14, flexShrink: 0 }}>▣</span><span>Manage websites</span>
+              </Link>
             </div>
           )}
         </div>
+      )}
+
+      {/* Add website: its own window, because a website now comes with everything else the business has online. */}
+      {adding && typeof document !== 'undefined' && createPortal(
+        <div role="dialog" aria-modal="true" aria-label="Add website"
+          onMouseDown={e => { if (e.target === e.currentTarget && !busy) setAdding(false); }}
+          style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '6vh 16px 16px', overflowY: 'auto' }}>
+          <form onSubmit={add} className="card" style={{ width: '100%', maxWidth: 620, display: 'flex', flexDirection: 'column', gap: 16, boxShadow: '0 24px 64px rgba(0,0,0,0.6)' }}>
+            <div>
+              <div className="section-title">Add website</div>
+              <p className="section-sub">Add the site and everything else the business has online. Each address is read once it is saved, and what it says is put where it belongs in the suite.</p>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
+              <div>
+                <label className="form-label" htmlFor="add-site-name">Name</label>
+                <input id="add-site-name" className="form-input" autoFocus required placeholder="e.g. Cam Wells Paving" value={form.name}
+                  onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
+              </div>
+              <div>
+                <label className="form-label" htmlFor="add-site-domain">Website</label>
+                <input id="add-site-domain" className="form-input" placeholder="e.g. camwellspaving.com.au" value={form.domain}
+                  onChange={e => setForm(f => ({ ...f, domain: e.target.value }))} />
+              </div>
+            </div>
+            <div>
+              <label className="form-label">Everything else: social, Google Business, review sites, blog, shop, parasite pages, other</label>
+              <AssetDraftBox drafts={drafts} onChange={setDrafts} siteDomain={form.domain} rows={6} />
+              <p style={{ fontSize: 11, color: 'var(--muted)', marginTop: 8 }}>
+                Leave this empty if you only have the website for now. More can be added any time under Settings → Project Assets.
+              </p>
+            </div>
+            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12, color: 'var(--muted)', cursor: 'pointer' }}>
+              <input type="checkbox" checked={backlinks} onChange={e => setBacklinks(e.target.checked)} style={{ marginTop: 2 }} />
+              <span>Pull the backlink profile for the website (DataForSEO, about US$0.10 per domain; skipped if it is not connected).</span>
+            </label>
+            {error && <div style={{ fontSize: 12, color: '#ff6b6b' }}>{error}</div>}
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button type="button" disabled={busy} onClick={() => setAdding(false)} className="btn btn-ghost">Cancel</button>
+              <button type="submit" disabled={busy} className="btn btn-pink" style={{ opacity: busy ? 0.7 : 1 }}>{busy ? 'Adding…' : 'Add and scan'}</button>
+            </div>
+          </form>
+        </div>,
+        document.body,
       )}
     </div>
   );
