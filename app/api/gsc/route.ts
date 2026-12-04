@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { getDb } from '@/lib/db';
 import { getGoogleAccessToken, getGoogleExtra } from '@/lib/google-auth';
+import { buildSearchSummary, summaryRange, type DayRow } from '@/lib/search-summary';
 
 const GSC_API = 'https://www.googleapis.com/webmasters/v3';
 
-async function fetchGSC(accessToken: string, siteUrl: string, startDate: string, endDate: string, dimensions: string[]) {
+async function fetchGSC(accessToken: string, siteUrl: string, startDate: string, endDate: string, dimensions: string[], rowLimit = 500) {
   const res = await fetch(`${GSC_API}/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`, {
     method: 'POST',
     headers: {
@@ -16,7 +17,7 @@ async function fetchGSC(accessToken: string, siteUrl: string, startDate: string,
       startDate,
       endDate,
       dimensions,
-      rowLimit: 500,
+      rowLimit,
       type: 'web',
     }),
   });
@@ -25,6 +26,32 @@ async function fetchGSC(accessToken: string, siteUrl: string, startDate: string,
     throw new Error(`GSC API ${res.status}: ${err}`);
   }
   return res.json();
+}
+
+// ── Search summary: totals and a trend for the Rankings tab ───────────────────
+/**
+ * Clicks, impressions, CTR and average position for the period and the one
+ * before it, plus a position trend, straight from Search Console.
+ */
+async function searchSummary(accessToken: string, sites: string[], periodKey: string) {
+  const { prevStart, end } = summaryRange(periodKey);
+  const rows: DayRow[] = [];
+  let answered = 0;
+  let lastError = '';
+  for (const siteUrl of sites) {
+    try {
+      const data = await fetchGSC(accessToken, siteUrl, prevStart, end, ['date'], 5000);
+      answered++;
+      for (const row of data.rows || []) {
+        rows.push({ date: String(row.keys?.[0] || ''), clicks: row.clicks || 0, impressions: row.impressions || 0, position: row.position || 0 });
+      }
+    } catch (e: any) {
+      lastError = e.message;
+      console.error(`GSC summary failed for ${siteUrl}:`, e.message);
+    }
+  }
+  if (!answered) return { source: 'error', error: lastError || 'Search Console did not answer' };
+  return { ...buildSearchSummary(rows, periodKey), sites };
 }
 
 // GET: Pull live GSC data
@@ -45,7 +72,15 @@ export async function GET(req: NextRequest) {
 
   const { searchParams } = new URL(req.url);
   const days = parseInt(searchParams.get('days') || '28');
-  const type = searchParams.get('type') || 'query'; // 'query' or 'page'
+  const type = searchParams.get('type') || 'query'; // 'query', 'page' or 'summary'
+
+  if (type === 'summary') {
+    try {
+      return NextResponse.json(await searchSummary(accessToken, sites, searchParams.get('period') || '30d'));
+    } catch (e: any) {
+      return NextResponse.json({ source: 'error', error: e.message });
+    }
+  }
 
   const endDate = new Date();
   endDate.setDate(endDate.getDate() - 3); // GSC data has 3-day lag

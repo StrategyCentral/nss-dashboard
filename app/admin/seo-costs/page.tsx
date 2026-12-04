@@ -6,7 +6,7 @@ const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov
 export default function SeoCostsPage() {
   const [costs, setCosts] = useState<any[]>([]);
   const now = new Date();
-  const [form, setForm] = useState({ year: now.getFullYear(), month: now.getMonth() + 1, cost: 1600, notes: '' });
+  const [form, setForm] = useState({ year: now.getFullYear(), month: now.getMonth() + 1, cost: 0, notes: '' });
   const [msg, setMsg] = useState('');
 
   async function load() {

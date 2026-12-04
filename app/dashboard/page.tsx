@@ -157,6 +157,12 @@ export default function OverviewPage() {
   const [ga, setGa] = useState<any>(null);
   // Organic revenue for the SEO row. Empty for a website with nothing connected, so it never shows a made-up figure.
   const [seoRevenue, setSeoRevenue] = useState(0);
+  // True while this month's orders are still being read for channel revenue.
+  const [revenuePending, setRevenuePending] = useState(false);
+  // This month's SEO cost as entered, and which spend figures have a real source behind them.
+  const [seoSpend, setSeoSpend] = useState(0);
+  const [known, setKnown] = useState<Record<string, boolean>>({});
+  const [paid, setPaid] = useState<any>(null);
   const [channels, setChannels] = useState<any[]>([]);
   const [budgets, setBudgets] = useState<Record<string, number>>({});
   const [editBudget, setEditBudget] = useState<string | null>(null);
@@ -170,12 +176,27 @@ export default function OverviewPage() {
     fetch('/api/auth/me').then(r => r.ok ? r.json() : null).then(d => { if (d) setIsAdmin(d.role === 'admin'); });
     loadChannels();
     loadBudgets();
-    fetch('/api/data/facebook').then(r => r.json()).then(d => setFb(d.data || d)).catch(() => {});
-    fetch('/api/data/google').then(r => r.json()).then(d => setGa(d.data || d)).catch(() => {});
-    fetch('/api/data/seo-roi').then(r => r.json()).then(d => {
-      const months = d?.data?.monthly || [];
-      setSeoRevenue(months.length ? Number(months[months.length - 1].organic_revenue) || 0 : 0);
+    // One call for this month only: live spend per platform, and the revenue of the
+    // orders each channel brought in (WooCommerce order attribution). No samples.
+    let timer: any;
+    let gone = false;
+    let tries = 0;
+    const loadMonth = () => fetch('/api/data/overall?wait=6').then(r => r.json()).then(d => {
+      if (gone) return;
+      const m = d?.data;
+      const ch = (key: string) => (m?.channels || []).find((c: any) => c.key === key);
+      setFb({ spend: m?.spend?.meta || 0, revenue: ch('meta')?.revenue || 0 });
+      setGa({ spend: m?.spend?.google || 0, revenue: ch('google')?.revenue || 0 });
+      setSeoRevenue(ch('seo')?.revenue || 0);
+      setSeoSpend(m?.spend?.seo || 0);
+      setKnown({ meta: m?.spend?.meta != null, facebook: m?.spend?.meta != null, google: m?.spend?.google != null, seo: m?.spend?.seo != null });
+      setPaid(m?.paid || null);
+      const pending = m?.attribution?.status === 'pending';
+      setRevenuePending(pending);
+      if (pending && tries++ < 12) timer = setTimeout(loadMonth, 6000);
     }).catch(() => {});
+    loadMonth();
+    return () => { gone = true; clearTimeout(timer); };
   }, []);
 
   async function loadChannels() {
@@ -197,13 +218,17 @@ export default function OverviewPage() {
   }
 
   const spendMap: Record<string, number> = {
-    meta: fb?.spend || 0, facebook: fb?.spend || 0, google: ga?.spend || 0,
+    meta: fb?.spend || 0, facebook: fb?.spend || 0, google: ga?.spend || 0, seo: seoSpend,
   };
+  // Meta, Google and SEO show a dash until a real source is connected; a dash is not a zero.
+  const noSource = (key: string) => key in known && !known[key];
+  const spendText = (key: string) => (noSource(key) ? '—' : fmt(spendMap[key] || 0));
 
   const totalSpend = channels.reduce((s, ch) => s + (spendMap[ch.key] || 0), 0);
   const totalBudget = channels.reduce((s, ch) => s + (budgets[ch.key] || 0), 0);
   const totalRevenue = (fb?.revenue || 0) + (ga?.revenue || 0);
-  const overallRoas = totalSpend > 0 ? (totalRevenue / totalSpend).toFixed(2) : null;
+  // Return on ad spend, from the platforms whose spend and revenue are both known.
+  const overallRoas = paid?.roas != null ? Number(paid.roas).toFixed(2) : null;
   const overBudgetChannels = channels.filter(ch => (budgets[ch.key] || 0) > 0 && (spendMap[ch.key] || 0) > (budgets[ch.key] || 0));
   const budgetMetChannels = channels.filter(ch => (budgets[ch.key] || 0) > 0 && (spendMap[ch.key] || 0) >= (budgets[ch.key] || 0) * 0.9 && (spendMap[ch.key] || 0) <= (budgets[ch.key] || 0));
 
@@ -249,11 +274,11 @@ export default function OverviewPage() {
 
       <div className="stats-grid" style={{ marginBottom: 24 }}>
         {[
-          { label: 'Total Ad Spend', value: fmt(totalSpend), color: 'var(--pink)', sub: period },
-          { label: 'Total Revenue', value: fmt(totalRevenue), color: 'var(--green)', sub: 'Attributed' },
-          { label: 'Overall ROAS', value: overallRoas ? `${overallRoas}x` : '--', color: 'var(--yellow)', sub: 'Return on ad spend' },
-          { label: 'Meta/FB Spend', value: fmt(fb?.spend || 0), color: '#1877F2', sub: 'Meta Ads' },
-          { label: 'Google Spend', value: fmt(ga?.spend || 0), color: '#4285F4', sub: 'Google Ads' },
+          { label: 'Total Spend', value: fmt(totalSpend), color: 'var(--pink)', sub: period },
+          { label: 'Paid Revenue', value: revenuePending ? '…' : fmt(totalRevenue), color: 'var(--green)', sub: revenuePending ? 'Reading this month\'s orders' : 'Orders from Meta + Google ads' },
+          { label: 'Overall ROAS', value: overallRoas && !revenuePending ? `${overallRoas}x` : '--', color: 'var(--yellow)', sub: 'Paid revenue ÷ ad spend' },
+          { label: 'Meta/FB Spend', value: spendText('meta'), color: '#1877F2', sub: noSource('meta') ? 'No data this month' : 'Meta Ads' },
+          { label: 'Google Spend', value: spendText('google'), color: '#4285F4', sub: noSource('google') ? 'Not connected' : 'Google Ads' },
           { label: 'Total Budget', value: totalBudget > 0 ? fmt(totalBudget) : 'Not set', color: totalBudget > 0 ? (totalSpend > totalBudget ? '#ff5050' : '#a8cf45') : 'var(--muted)', sub: 'This month' },
         ].map(t => (
           <div key={t.label} className="stat-tile">
@@ -291,8 +316,8 @@ export default function OverviewPage() {
                   </div>
                   {budget > 0 && <BudgetStatusBadge spent={spent} budget={budget} />}
                 </div>
-                <div style={{ fontSize: 22, fontWeight: 800, color: ch.color, marginBottom: 4 }}>{fmt(spent)}</div>
-                <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 8 }}>Spent this month</div>
+                <div style={{ fontSize: 22, fontWeight: 800, color: ch.color, marginBottom: 4 }}>{spendText(ch.key)}</div>
+                <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 8 }}>{noSource(ch.key) ? 'No spend source for this month yet' : 'Spent this month'}</div>
                 {budget > 0 && <BudgetBar spent={spent} budget={budget} />}
                 {isAdmin && (
                   editing ? (
@@ -327,7 +352,7 @@ export default function OverviewPage() {
               return (
                 <tr key={ch.key}>
                   <td><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ color: ch.color, fontWeight: 700, fontSize: 13 }}>{ch.icon}</span>{ch.name}</div></td>
-                  <td style={{ fontWeight: 700, color: 'var(--pink)' }}>{fmt(spent)}</td>
+                  <td style={{ fontWeight: 700, color: 'var(--pink)' }}>{spendText(ch.key)}</td>
                   <td style={{ color: 'var(--muted)' }}>{budget > 0 ? fmt(budget) : <span style={{ opacity: 0.4 }}>--</span>}</td>
                   <td>{budget > 0 ? <span style={{ fontSize: 11, fontWeight: 700, color: over ? '#ff5050' : met ? '#a8cf45' : '#ffe600' }}>{over ? 'Over' : met ? 'Met' : 'Pacing'}</span> : <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.2)' }}>No budget</span>}</td>
                   <td style={{ color: 'var(--green)', fontWeight: 700 }}>{revenue > 0 ? fmt(revenue) : '--'}</td>

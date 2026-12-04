@@ -97,7 +97,7 @@ function CustomTooltip({ active, payload, label }: any) {
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function GooglePage() {
   const [data, setData] = useState<any>(null);
-  const [source, setSource] = useState('demo');
+  const [source, setSource] = useState('empty');
   const [setup, setSetup] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -129,14 +129,11 @@ export default function GooglePage() {
     </div>
   );
 
-  const isDemo = source === 'demo';
-  // A website with Google Ads not connected yet: zeros and the setup steps, never sample numbers.
-  const isEmpty = source === 'empty';
+  // Google Ads not connected yet, or it did not answer: zeros and the setup steps, never sample numbers.
+  const isEmpty = source !== 'live';
 
   const badge = isEmpty
-    ? { label: 'Not connected', color: '#888' }
-    : isDemo
-    ? { label: 'Demo Data', color: '#666' }
+    ? { label: error ? 'No data' : 'Not connected', color: '#888' }
     : { label: '⚡ Live', color: '#a8cf45' };
 
   const maxRoas = Math.max(...(data?.campaigns || []).map((c: any) => c.roas), 1);
@@ -147,7 +144,7 @@ export default function GooglePage() {
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20 }}>
         <div>
           <h1 className="section-title" style={{ fontSize: 26 }}>Google Ads</h1>
-          <p className="section-sub">Campaign spend, revenue & ROAS — {isEmpty ? 'not connected for this website yet' : isDemo ? 'showing demo data' : 'live from Google Ads API'}</p>
+          <p className="section-sub">Campaign spend, revenue & ROAS — {isEmpty ? (error ? 'Google Ads did not answer' : 'not connected for this website yet') : 'live from Google Ads API'}</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
@@ -166,16 +163,15 @@ export default function GooglePage() {
             background: `${badge.color}18`, color: badge.color, border: `1px solid ${badge.color}33`,
           }}>{badge.label}</span>
         </div>
-        {source === 'demo' && <span className="badge badge-demo">Demo Data</span>}
       </div>
 
       {/* ── Setup Banner ── */}
-      {(isDemo || isEmpty) && setup && <SetupBanner setup={setup} />}
+      {isEmpty && setup && <SetupBanner setup={setup} />}
 
       {/* ── Error notice ── */}
       {error && (
         <div style={{ background: 'rgba(255,68,68,0.08)', border: '1px solid rgba(255,68,68,0.25)', borderRadius: 8, padding: '10px 14px', marginBottom: 16, fontSize: 12, color: '#ff6666' }}>
-          ⚠ API error ({isEmpty ? 'nothing to show' : 'showing demo data'}): {error}
+          ⚠ Google Ads did not answer, so there is nothing to show: {error}
         </div>
       )}
 
@@ -219,7 +215,7 @@ export default function GooglePage() {
       <div className="card">
         <div style={{ marginBottom: 16 }}>
           <div className="section-title" style={{ fontSize: 15 }}>Campaign Breakdown</div>
-          {(isDemo || isEmpty) && <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>Connect Google Ads for live campaign data</div>}
+          {isEmpty && <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>Connect Google Ads for live campaign data</div>}
         </div>
         <table className="data-table">
           <thead>

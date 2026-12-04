@@ -36,10 +36,9 @@ function openAccountDb(accountId: number) {
     db.pragma('journal_mode = WAL');
     initSchema(db, primary);
     if (primary) { initPlatformSchema(db); retireLegacyDefaultPassword(db); }
-    else {
-      // A new website starts empty: take out the first customer's starter rows older builds copied in.
-      try { require('./legacy-samples').removeSeededSamples(db); } catch (e: any) { console.error('[samples] cleanup failed', e?.message); }
-    }
+    // No website keeps sample rows: take out the starter keywords and pages older builds wrote in.
+    // The first account is checked field by field, so anything real that grew out of a starter row stays.
+    try { require('./legacy-samples').removeSeededSamples(db, { strict: primary }); } catch (e: any) { console.error('[samples] cleanup failed', e?.message); }
     _dbs.set(accountId, db);
     return db;
   } catch (e: any) {

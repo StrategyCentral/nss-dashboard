@@ -25,15 +25,6 @@ export function getAccount(): Account {
   return getAccountById(currentAccountId()) || { id: PRIMARY_ACCOUNT_ID, name: 'ACE Marketing Suite', domain: '' };
 }
 
-/**
- * The sample numbers and the starter keyword list were written for the first
- * customer before accounts existed. Only that account still sees them. Every
- * other website starts empty and shows what to connect instead.
- */
-export function hasLegacySamples(): boolean {
-  return currentAccountId() === PRIMARY_ACCOUNT_ID;
-}
-
 export function cleanDomain(input: string): string {
   return String(input || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
 }

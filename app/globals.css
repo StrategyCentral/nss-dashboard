@@ -24,7 +24,6 @@ html, body { background: var(--dark); color: var(--text); font-family: 'Barlow',
 .stat-tile .value { font-size: 28px; font-weight: 800; font-family: 'Barlow Condensed', sans-serif; line-height: 1; }
 .stat-tile .sub { font-size: 12px; color: var(--muted); }
 .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.04em; }
-.badge-demo { background: rgba(255,204,42,0.15); color: var(--yellow); border: 1px solid rgba(255,204,42,0.3); }
 .badge-live { background: rgba(168,207,69,0.15); color: var(--green); border: 1px solid rgba(168,207,69,0.3); }
 .data-table { width: 100%; border-collapse: collapse; }
 .data-table th { padding: 10px 14px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-family: 'Barlow Condensed', sans-serif; border-bottom: 1px solid var(--border); }

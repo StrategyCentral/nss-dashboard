@@ -30,46 +30,10 @@ const NODE_TYPE_LABELS: Record<string, string> = {
 
 const ALL_TYPES = ['home', 'shop', 'blog', 'silo', 'category', 'post', 'sa-post', 'sa-cluster', 'page', 'location-page', 'product-cat', 'product'];
 
-const TREND_DATA: Record<string, any[]> = {
-  '7d': [
-    { label: 'Mon', current: 5.2, previous: 6.8 }, { label: 'Tue', current: 4.9, previous: 6.5 },
-    { label: 'Wed', current: 5.1, previous: 6.2 }, { label: 'Thu', current: 4.7, previous: 6.0 },
-    { label: 'Fri', current: 4.8, previous: 5.8 }, { label: 'Sat', current: 4.5, previous: 5.6 },
-    { label: 'Sun', current: 4.9, previous: 5.9 },
-  ],
-  '30d': [
-    { label: 'Oct 1', current: 7.2, previous: 9.1 }, { label: 'Oct 8', current: 6.8, previous: 8.7 },
-    { label: 'Oct 15', current: 6.4, previous: 8.3 }, { label: 'Oct 22', current: 6.0, previous: 7.9 },
-    { label: 'Oct 29', current: 5.7, previous: 7.5 }, { label: 'Nov 5', current: 5.4, previous: 7.2 },
-    { label: 'Nov 12', current: 5.1, previous: 6.8 }, { label: 'Nov 19', current: 4.9, previous: 6.4 },
-    { label: 'Nov 26', current: 4.9, previous: 6.1 },
-  ],
-  '90d': [
-    { label: 'Sep', current: 9.2, previous: 11.4 }, { label: 'Oct', current: 8.1, previous: 10.2 },
-    { label: 'Nov', current: 7.4, previous: 9.6 }, { label: 'Dec', current: 6.8, previous: 8.9 },
-    { label: 'Jan', current: 6.1, previous: 8.1 }, { label: 'Feb', current: 5.6, previous: 7.4 },
-    { label: 'Mar', current: 4.9, previous: 6.8 },
-  ],
-  '12m': [
-    { label: 'Apr', current: 13.1, previous: 15.2 }, { label: 'May', current: 12.4, previous: 14.6 },
-    { label: 'Jun', current: 11.8, previous: 13.9 }, { label: 'Jul', current: 11.2, previous: 13.1 },
-    { label: 'Aug', current: 10.4, previous: 12.3 }, { label: 'Sep', current: 9.2, previous: 11.4 },
-    { label: 'Oct', current: 8.1, previous: 10.2 }, { label: 'Nov', current: 7.4, previous: 9.6 },
-    { label: 'Dec', current: 6.8, previous: 8.9 }, { label: 'Jan', current: 6.1, previous: 8.1 },
-    { label: 'Feb', current: 5.6, previous: 7.4 }, { label: 'Mar', current: 4.9, previous: 6.8 },
-  ],
-};
-
-const KPI = {
-  current: { avgPos: 4.9, clicks: 3842, impressions: 48200, ctr: 7.97 },
-  previous: { avgPos: 6.8, clicks: 2910, impressions: 38400, ctr: 6.82 },
-};
-
 // ── Small Components ──────────────────────────────────────────────────────────
 
-function KpiCard({ label, value, sub, color, prev, tooltip }: any) {
-  const raw = typeof value === 'string' ? parseFloat(value.replace(/[^0-9.]/g, '')) : value;
-  const pct = prev ? ((raw - prev) / Math.abs(prev)) * 100 : 0;
+function KpiCard({ label, value, raw, sub, color, prev, tooltip }: any) {
+  const pct = prev && raw != null ? ((raw - prev) / Math.abs(prev)) * 100 : 0;
   const isPositive = label === 'Avg Position' ? pct < 0 : pct > 0;
   return (
     <div className="stat-tile" style={{ position: 'relative', overflow: 'hidden', cursor: 'help' }} title={tooltip}>
@@ -78,7 +42,7 @@ function KpiCard({ label, value, sub, color, prev, tooltip }: any) {
       <span className="value" style={{ color }}>{value}</span>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
         <span className="sub" style={{ margin: 0 }}>{sub}</span>
-        {prev != null && (
+        {prev != null && prev !== 0 && raw != null && (
           <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 6px', borderRadius: 4,
             background: isPositive ? 'rgba(168,207,69,0.15)' : 'rgba(255,80,80,0.15)',
             color: isPositive ? 'var(--green)' : '#ff5050' }}>
@@ -123,7 +87,7 @@ function NodeDetailPanel({ node, keywords, nodes, onClose, onRefresh }: any) {
     setCrawlData(null);
     if (SHOW_REVENUE_TYPES.includes(node.type) && node.url) {
       setRevenueLoading(true);
-      fetch(`/api/woo/revenue?url=${encodeURIComponent(node.url)}&traffic=${node.traffic || 0}`)
+      fetch('/api/woo/revenue')
         .then(r => r.json())
         .then(d => { setRevenueData(d.data); setRevenueLoading(false); })
         .catch(() => setRevenueLoading(false));
@@ -133,11 +97,10 @@ function NodeDetailPanel({ node, keywords, nodes, onClose, onRefresh }: any) {
   if (!node) return null;
 
   const color = NODE_COLORS[node.type] || '#888';
-  const estRevenue = Math.round((node.traffic || 0) * 4.2);
   const nodeKeywords = (keywords || []).filter((k: any) => k.url === node.url);
   const childNodes = (nodes || []).filter((n: any) => n.parent === (node.id || node.nodeId));
   const showRevenue = SHOW_REVENUE_TYPES.includes(node.type);
-  const maxChannel = revenueData ? Math.max(...revenueData.channels.map((c: any) => c.value), 1) : 1;
+  const maxChannel = revenueData?.channels?.length ? Math.max(...revenueData.channels.map((c: any) => c.value), 1) : 1;
 
   async function saveEdit() {
     await fetch('/api/seo/structure', {
@@ -301,7 +264,6 @@ function NodeDetailPanel({ node, keywords, nodes, onClose, onRefresh }: any) {
           { label: 'Position', value: node.position || '—', color },
           { label: 'Monthly Visits', value: (node.traffic || 0).toLocaleString(), color: '#04aae8', hint: 'Estimated organic visits/month from Google' },
           { label: 'Clicks (GSC)', value: (node.clicks || 0).toLocaleString(), color: '#a8cf45' },
-          { label: 'Est. Revenue', value: estRevenue > 0 ? '$' + estRevenue.toLocaleString() : '—', color: '#ffe600', hint: 'Estimated based on traffic × avg conversion rate' },
           { label: 'Status', value: node.status, color: node.status === 'live' ? '#a8cf45' : node.status === 'broken' ? '#ff5050' : '#888' },
           { label: 'Type', value: NODE_TYPE_LABELS[node.type] || node.type, color: NODE_COLORS[node.type] || '#888' },
         ].map(m => (
@@ -316,7 +278,10 @@ function NodeDetailPanel({ node, keywords, nodes, onClose, onRefresh }: any) {
       {showRevenue && (
         <div style={{ marginBottom: 20 }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 12 }}>
-            Revenue {['product-cat', 'silo'].includes(node.type) ? '— Category Total' : '— This Page'}
+            Store revenue, whole store
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 10, lineHeight: 1.5 }}>
+            The store does not record which page an order came from, so these are figures for the whole store, not for this page.
           </div>
 
           {revenueLoading ? (
@@ -333,7 +298,7 @@ function NodeDetailPanel({ node, keywords, nodes, onClose, onRefresh }: any) {
                     ${revenueData.thisMonth.toLocaleString()}
                   </div>
                   <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
-                    {revenueData.orders} orders · ${revenueData.avgOrderValue} avg
+                    {revenueData.orders} orders{revenueData.avgOrderValue != null ? ` · $${revenueData.avgOrderValue} avg` : ''}
                   </div>
                 </div>
                 <div style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border)', borderRadius: 10, padding: '12px 14px' }}>
@@ -341,11 +306,11 @@ function NodeDetailPanel({ node, keywords, nodes, onClose, onRefresh }: any) {
                   <div style={{ fontSize: 22, fontWeight: 900, color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif" }}>
                     ${revenueData.lastMonth.toLocaleString()}
                   </div>
-                  {(() => {
+                  {revenueData.lastMonth > 0 && (() => {
                     const diff = revenueData.thisMonth - revenueData.lastMonth;
                     const pct = ((diff / revenueData.lastMonth) * 100).toFixed(1);
                     const up = diff >= 0;
-                    return <div style={{ fontSize: 11, color: up ? '#a8cf45' : '#ff5050', marginTop: 2 }}>{up ? '↑' : '↓'}{Math.abs(Number(pct))}% vs last month</div>;
+                    return <div style={{ fontSize: 11, color: up ? '#a8cf45' : '#ff5050', marginTop: 2 }}>This month so far: {up ? '↑' : '↓'}{Math.abs(Number(pct))}% against it</div>;
                   })()}
                 </div>
               </div>
@@ -355,7 +320,7 @@ function NodeDetailPanel({ node, keywords, nodes, onClose, onRefresh }: any) {
                 Revenue by Channel
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {[...revenueData.channels].sort((a: any, b: any) => b.value - a.value).map((ch: any) => (
+                {[...(revenueData.channels || [])].sort((a: any, b: any) => b.value - a.value).map((ch: any) => (
                   <div key={ch.name}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
@@ -372,16 +337,18 @@ function NodeDetailPanel({ node, keywords, nodes, onClose, onRefresh }: any) {
                 ))}
               </div>
 
-              {revenueData.topProduct && revenueData.topProduct !== 'Various' && (
-                <div style={{ marginTop: 12, fontSize: 12, color: 'var(--muted)' }}>
-                  Top seller: <span style={{ color: 'var(--text)', fontWeight: 600 }}>{revenueData.topProduct}</span>
-                </div>
+              {!revenueData.channels && (
+                <div style={{ fontSize: 12, color: 'var(--muted)' }}>Still reading this month's orders. Open this again in a minute.</div>
               )}
               <div style={{ marginTop: 8, fontSize: 10, color: 'var(--muted)', fontStyle: 'italic' }}>
-                Attribution via UTM / WooCommerce order source. Connect WooCommerce API for live data.
+                Totals from the WooCommerce sales report. Channels from WooCommerce order attribution, this month so far.
               </div>
             </>
-          ) : null}
+          ) : (
+            <div style={{ fontSize: 12, color: 'var(--muted)', padding: 14, background: 'rgba(255,255,255,0.03)', borderRadius: 8 }}>
+              No store connected for this website. Add it under Settings → Connections.
+            </div>
+          )}
         </div>
       )}
 
@@ -532,7 +499,7 @@ function SiteStructureVisualiser({ nodes, links, keywords, onRefresh }: any) {
   const [selectedNode, setSelectedNode] = useState<any>(null);
   const [showAddNode, setShowAddNode] = useState(false);
   const [addForm, setAddForm] = useState({ label: '', url: '', type: 'category', silo: '', parent: '' });
-  const [expanded, setExpanded] = useState<Set<string>>(new Set(['home', 'silo-waxing', 'silo-nails', 'silo-tanning']));
+  const [expanded, setExpanded] = useState<Set<string>>(new Set(['home']));
   const [showImport, setShowImport] = useState(false);
   const [csvText, setCsvText] = useState('');
   const [parsedNodes, setParsedNodes] = useState<any[]>([]);
@@ -1265,10 +1232,10 @@ export default function SeoPage() {
   const [showAddKw, setShowAddKw] = useState(false);
   const [addKwForm, setAddKwForm] = useState({ keyword: '', url: '', category: '', volume: '', position: '' });
   const [saving, setSaving] = useState(false);
-  const [source, setSource] = useState('demo');
-  // The search tiles and trend chart below are sample numbers. Only a website that still has
-  // samples (the first customer) shows them; any other website sees what to connect instead.
-  const [hasSamples, setHasSamples] = useState<boolean | null>(null);
+  // The search tiles and trend chart come straight from Search Console. With no
+  // Search Console connected the tab says what to connect and shows no numbers.
+  const [search, setSearch] = useState<any>(null);
+  const [searchLoading, setSearchLoading] = useState(true);
   const [mainTab, setMainTab] = useState<'rankings'|'structure'|'links'|'articles'|'audit'|'research'|'backlinks'|'tracker'|'engine'|'trawler'>('rankings');
   // Keyword handed from Keyword Research to the Article Writer.
   const [writeKeyword, setWriteKeyword] = useState('');
@@ -1281,9 +1248,18 @@ export default function SeoPage() {
   useEffect(() => {
     loadKeywords();
     loadStructure();
-    fetch('/api/data/seo').then(r => r.json()).then(d => setHasSamples(d?.source !== 'empty')).catch(() => setHasSamples(false));
     fetch('/api/auth/me').then(r => r.ok ? r.json() : null).then(d => { setIsAdmin(d?.role === 'admin'); setIsStaff(!!d?.platform); }).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    let stale = false;
+    setSearchLoading(true);
+    fetch(`/api/gsc?type=summary&period=${period}`)
+      .then(r => r.json())
+      .then(d => { if (!stale) { setSearch(d); setSearchLoading(false); } })
+      .catch(() => { if (!stale) { setSearch({ source: 'error' }); setSearchLoading(false); } });
+    return () => { stale = true; };
+  }, [period]);
 
   async function loadKeywords() {
     try {
@@ -1292,7 +1268,6 @@ export default function SeoPage() {
         const d = await r.json();
         const kws = d.keywords || [];
         setKeywords(kws);
-        if (kws.length > 0) setSource('live');
       }
     } catch {}
   }
@@ -1325,7 +1300,6 @@ export default function SeoPage() {
       const data = await r.json();
       if (data.ok) {
         setSyncResult(`✓ Synced ${data.queries_synced} keywords + ${data.pages_synced} pages from GSC`);
-        setSource('live');
         loadKeywords();
         loadStructure();
         setTimeout(() => setSyncResult(null), 5000);
@@ -1338,8 +1312,12 @@ export default function SeoPage() {
     setSyncing(false);
   }
 
-  const trendData = TREND_DATA[period];
-  const { current, previous } = KPI;
+  const hasSearch = search?.source === 'live';
+  const trendData = hasSearch ? search.trend : [];
+  const current = hasSearch ? search.current : null;
+  const previous = hasSearch ? search.previous : null;
+  const periodLabel = PERIODS.find(p => p.key === period)?.label || '';
+  const fmtCount = (n: number) => (n >= 10000 ? (n / 1000).toFixed(1) + 'K' : n.toLocaleString());
   const categories = ['All', ...Array.from(new Set(keywords.map((k: any) => k.category || 'Uncategorized')))];
   const filtered = keywords
     .filter((k: any) => activeCategory === 'All' || k.category === activeCategory)
@@ -1377,7 +1355,6 @@ export default function SeoPage() {
           <h1 className="section-title" style={{ fontSize: 26 }}>SEO</h1>
           <p className="section-sub">Rankings, rank tracking, site audit, keyword research, backlinks, site structure</p>
         </div>
-        {source === 'demo' && hasSamples && <span className="badge badge-demo">Demo Data</span>}
       </div>
 
       {/* Top-level tab nav */}
@@ -1399,22 +1376,35 @@ export default function SeoPage() {
       {mainTab === 'rankings' && (
       <div>
 
-      {hasSamples === false && (
+      {!hasSearch && !searchLoading && (
         <div className="card" style={{ marginBottom: 20, padding: 20 }}>
           <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4 }}>No search numbers for this website yet</div>
           <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.6 }}>
-            Connect Google under Settings → Connections, pick the Search Console property, then press Sync GSC. Keywords you add or sync are listed below.
+            {search?.source === 'no_data'
+              ? 'Search Console is connected but has no clicks or impressions for this period yet.'
+              : search?.source === 'error'
+              ? 'Search Console did not answer. Check the Google connection under Settings → Connections, then try again.'
+              : 'Connect Google under Settings → Connections, pick the Search Console property, then press Sync GSC. Keywords you add or sync are listed below.'}
           </div>
+          {search?.source === 'no_data' && (
+            <div style={{ display: 'flex', gap: 4, marginTop: 12 }}>
+              {PERIODS.map(p => (
+                <button key={p.key} onClick={() => setPeriod(p.key)}
+                  className={period === p.key ? 'btn btn-pink' : 'btn btn-ghost'}
+                  style={{ fontSize: 11, padding: '5px 10px' }}>{p.label}</button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
-      {hasSamples && (<>
-      {/* KPI Cards */}
+      {hasSearch && (<>
+      {/* KPI Cards: live from Search Console */}
       <div className="stats-grid" style={{ marginBottom: 24 }}>
-        <KpiCard label="Avg Position" value={current.avgPos} sub="vs prev period" color="var(--green)" prev={previous.avgPos} tooltip="Average ranking across all keywords. Lower = better. Green means you improved." />
-        <KpiCard label="Organic Clicks" value={current.clicks.toLocaleString()} sub="Last 30 days" color="var(--blue)" prev={previous.clicks} tooltip="Total clicks from Google. More clicks = more free traffic without paying for ads." />
-        <KpiCard label="Impressions" value={(current.impressions / 1000).toFixed(1) + 'K'} sub="Search impressions" color="var(--yellow)" prev={previous.impressions} tooltip="How many times the site appeared in Google results." />
-        <KpiCard label="Avg CTR" value={current.ctr + '%'} sub="Click-through rate" color="var(--pink)" prev={previous.ctr} tooltip="% of people who clicked after seeing the site in Google." />
+        <KpiCard label="Avg Position" value={current.position ?? '—'} raw={current.position} sub={previous ? 'vs prev period' : periodLabel} color="var(--green)" prev={previous?.position} tooltip="Average position in Google across every search the site showed for, from Search Console. Lower = better. Green means it improved." />
+        <KpiCard label="Organic Clicks" value={current.clicks.toLocaleString()} raw={current.clicks} sub={`Last ${periodLabel.toLowerCase()}`} color="var(--blue)" prev={previous?.clicks} tooltip="Total clicks from Google, from Search Console." />
+        <KpiCard label="Impressions" value={fmtCount(current.impressions)} raw={current.impressions} sub="Search impressions" color="var(--yellow)" prev={previous?.impressions} tooltip="How many times the site appeared in Google results, from Search Console." />
+        <KpiCard label="Avg CTR" value={current.ctr + '%'} raw={current.ctr} sub="Click-through rate" color="var(--pink)" prev={previous?.ctr} tooltip="% of people who clicked after seeing the site in Google." />
       </div>
 
       {/* Trend Chart */}
@@ -1422,7 +1412,7 @@ export default function SeoPage() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
           <div>
             <div className="section-title" style={{ fontSize: 15 }}>Average Position Over Time</div>
-            <div className="section-sub">Lower number = higher on Google. Improving ↑</div>
+            <div className="section-sub">Lower number = higher on Google. Search Console, {search.range.start} to {search.range.end}</div>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <div style={{ display: 'flex', gap: 4 }}>
@@ -1432,15 +1422,16 @@ export default function SeoPage() {
                   style={{ fontSize: 11, padding: '5px 10px' }}>{p.label}</button>
               ))}
             </div>
-            <button onClick={() => setComparePeriod(!comparePeriod)}
-              className={comparePeriod ? 'btn btn-pink' : 'btn btn-ghost'}
+            <button onClick={() => setComparePeriod(!comparePeriod)} disabled={!previous}
+              title={previous ? '' : 'Search Console does not hold a full earlier period to compare with'}
+              className={comparePeriod && previous ? 'btn btn-pink' : 'btn btn-ghost'}
               style={{ fontSize: 11, padding: '5px 12px', display: 'flex', alignItems: 'center', gap: 5 }}>
               <span style={{ width: 6, height: 6, borderRadius: '50%', background: comparePeriod ? 'white' : 'var(--muted)', display: 'inline-block' }} />
               Compare Period
             </button>
           </div>
         </div>
-        {comparePeriod && (
+        {comparePeriod && previous && (
           <div style={{ display: 'flex', gap: 16, marginBottom: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
               <div style={{ width: 20, height: 2, background: '#a8cf45', borderRadius: 1 }} />
@@ -1464,7 +1455,7 @@ export default function SeoPage() {
             <Line type="monotone" dataKey="current" stroke="#a8cf45" strokeWidth={2.5}
               dot={{ fill: '#a8cf45', strokeWidth: 0, r: 3 }} activeDot={{ r: 6, filter: 'url(#glow)' }}
               animationDuration={800} filter="url(#glow)" />
-            {comparePeriod && (
+            {comparePeriod && previous && (
               <Line type="monotone" dataKey="previous" stroke="#04aae8" strokeWidth={1.5}
                 strokeDasharray="5 3" dot={false} activeDot={{ r: 4 }} opacity={0.6} animationDuration={800} />
             )}
