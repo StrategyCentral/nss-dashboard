@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { getDb } from '@/lib/db';
 import { SITE_STRUCTURE_NODES, SITE_LINKS } from '@/lib/seo-data';
+import { hasLegacySamples } from '@/lib/account';
 
 function initStructureTable(db: any) {
   db.exec(`
@@ -28,6 +29,8 @@ function initStructureTable(db: any) {
       type TEXT DEFAULT 'internal'
     );
   `);
+  // The starter structure belongs to the first customer. Every other website starts with no pages.
+  if (!hasLegacySamples()) return;
   const count = (db.prepare('SELECT COUNT(*) as c FROM seo_nodes').get() as any).c;
   if (count === 0) {
     const insertNode = db.prepare('INSERT OR IGNORE INTO seo_nodes (id,label,url,type,status,position,traffic,clicks,silo,parent,working_on) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
@@ -102,7 +105,7 @@ export async function GET() {
 
     return NextResponse.json({ nodes, links, kwMerged });
   } catch {
-    return NextResponse.json({ nodes: SITE_STRUCTURE_NODES, links: SITE_LINKS });
+    return NextResponse.json(hasLegacySamples() ? { nodes: SITE_STRUCTURE_NODES, links: SITE_LINKS } : { nodes: [], links: [] });
   }
 }
 

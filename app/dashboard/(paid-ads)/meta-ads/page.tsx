@@ -519,15 +519,17 @@ export default function MetaAdsPage() {
 
   const isCombined = fbData?.format === 'combined_granular';
   // Filter out summary/invalid rows (empty name, "0", or no spend)
-  const rawCampaigns = fbData?.campaigns?.length ? fbData.campaigns : FB_DEMO_CAMPAIGNS;
+  // A website with no Meta data yet: zeros and the upload prompt, never the sample campaigns.
+  const isEmpty = source === 'empty';
+  const rawCampaigns = fbData?.campaigns?.length ? fbData.campaigns : (isEmpty ? [] : FB_DEMO_CAMPAIGNS);
   const campaigns = rawCampaigns.filter((c: any) => c.name && c.name !== '0' && c.name.trim() !== '' && c.spend > 0);
-  const isDemo = source === 'demo' || !fbData?.campaigns?.length;
+  const isDemo = !isEmpty && (source === 'demo' || !fbData?.campaigns?.length);
 
   const totals = isDemo
     ? campaigns.reduce((acc: any, c: any) => ({ spend: acc.spend + c.spend, revenue: acc.revenue + c.revenue, conversions: acc.conversions + c.conversions, clicks: acc.clicks + c.clicks }), { spend: 0, revenue: 0, conversions: 0, clicks: 0 })
     : { spend: fbData?.spend || 0, revenue: fbData?.revenue || 0, conversions: fbData?.conversions || 0, clicks: fbData?.clicks || 0 };
 
-  const badge = ({ live: { label: 'Live', color: '#a8cf45' }, upload: { label: isCombined ? 'CSV (Combined)' : `CSV (${level})`, color: '#04aae8' }, demo: { label: 'Demo', color: '#888' } } as any)[source] || { label: 'Demo', color: '#888' };
+  const badge = ({ live: { label: 'Live', color: '#a8cf45' }, upload: { label: isCombined ? 'CSV (Combined)' : `CSV (${level})`, color: '#04aae8' }, demo: { label: 'Demo', color: '#888' }, empty: { label: 'No data yet', color: '#888' } } as any)[source] || { label: 'Demo', color: '#888' };
   const effectiveRoas = wooTotals.revenue > 0 && totals.spend > 0 ? (wooTotals.revenue / totals.spend).toFixed(2) : null;
   const hasDailyData = isCombined && fbData?.daily?.length > 0;
 
@@ -548,7 +550,7 @@ export default function MetaAdsPage() {
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {source !== 'demo' && (
+          {source !== 'demo' && source !== 'empty' && (
             <span style={{ fontSize: 12, fontWeight: 600, padding: '4px 10px', borderRadius: 6, background: `${badge.color}18`, color: badge.color, border: `1px solid ${badge.color}33` }}>{badge.label}</span>
           )}
         </div>
@@ -573,6 +575,13 @@ export default function MetaAdsPage() {
           <UploadPanelInline existingFile={filename} existingDate={uploadedAt} existingLevel={level} isCombined={isCombined}
             onUploaded={() => { load(); setShowUpload(false); }}
             onClear={async () => { await fetch('/api/upload?platform=facebook', { method: 'DELETE' }); load(); }} />
+        </div>
+      )}
+
+      {isEmpty && !showUpload && (
+        <div style={{ background: 'rgba(24,119,242,0.06)', border: '1px solid rgba(24,119,242,0.2)', borderRadius: 10, padding: '10px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ fontSize: 12, color: 'var(--muted)' }}>No Meta Ads data for this website yet. <span style={{ color: '#04aae8' }}>Upload a Meta Ads CSV export</span> or connect Meta under Settings → Connections.</div>
+          <button onClick={() => setShowUpload(true)} className="btn btn-ghost" style={{ fontSize: 11, color: '#04aae8', borderColor: 'rgba(4,170,232,0.3)' }}>Upload now →</button>
         </div>
       )}
 

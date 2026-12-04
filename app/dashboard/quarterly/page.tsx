@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend, LineChart, Line } from 'recharts';
+import NoDataYet from '../_components/NoDataYet';
 
 export default function QuarterlyPage() {
   const [data, setData] = useState<any>(null);
@@ -11,6 +12,11 @@ export default function QuarterlyPage() {
     fetch('/api/data/quarterly').then(r => r.json()).then(d => { setData(d.data); setSource(d.source); });
   }, []);
 
+  if (source === 'empty') return (
+    <NoDataYet title="Quarterly Revenue" sub="Revenue vs ad spend by quarter"
+      what="This screen compares revenue with ad spend quarter by quarter. Connect the store and the ad accounts for this website and it fills in."
+      steps={[{ label: 'Connections', href: '/admin/connections' }]} />
+  );
   if (!data) return <div style={{ color: 'var(--muted)', padding: 40 }}>Loading…</div>;
 
   const latest = data.quarters[data.quarters.length - 1];

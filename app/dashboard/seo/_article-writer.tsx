@@ -340,7 +340,7 @@ function GenerateTab({ voices, onArticleReady, initialKeyword }: { voices: Brand
             <div className="grid-2" style={{ marginBottom: 14 }}>
               <div>
                 <label className="form-label">Target keyword</label>
-                <input className="form-input" placeholder="e.g. best salon shampoo bowl" value={keyword} onChange={e => setKeyword(e.target.value)} />
+                <input className="form-input" placeholder="e.g. the search this page should rank for" value={keyword} onChange={e => setKeyword(e.target.value)} />
               </div>
               <div>
                 <label className="form-label">Page format</label>
@@ -651,7 +651,7 @@ function BrandVoiceForm({ initial, isNew, onClose, onSaved }: { initial: BrandVo
         </div>
         <div style={{ marginBottom: 12 }}>
           <label className="form-label">Voice Tone</label>
-          <textarea className="form-input" rows={3} value={voiceTone} onChange={e => setVoiceTone(e.target.value)} placeholder="e.g. Raw, brutally honest, no fluff. Talks to busy salon owners as a peer who's been there." />
+          <textarea className="form-input" rows={3} value={voiceTone} onChange={e => setVoiceTone(e.target.value)} placeholder="e.g. Raw, brutally honest, no fluff. Talks to the customer as a peer who's been there." />
         </div>
         <div style={{ marginBottom: 12 }}>
           <label className="form-label">Style</label>
@@ -659,7 +659,7 @@ function BrandVoiceForm({ initial, isNew, onClose, onSaved }: { initial: BrandVo
         </div>
         <div style={{ marginBottom: 12 }}>
           <label className="form-label">Preferred vocabulary (comma-separated)</label>
-          <input className="form-input" value={vocabulary} onChange={e => setVocabulary(e.target.value)} placeholder="salon-grade, professional, dispatch" />
+          <input className="form-input" value={vocabulary} onChange={e => setVocabulary(e.target.value)} placeholder="words your customers use" />
         </div>
         <div style={{ marginBottom: 12 }}>
           <label className="form-label">Avoid phrases (comma-separated)</label>

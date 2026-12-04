@@ -14,7 +14,7 @@
  * Nothing here is tied to one customer: rows carry the domain they are about.
  */
 import { getDb } from './db';
-import { getAccount } from './account';
+import { getAccount, hasLegacySamples } from './account';
 import type { AuditReport } from './seo-audit/crawler';
 import type { RankResult } from './dataforseo';
 
@@ -101,15 +101,20 @@ function hostOf(value: string): string | null {
 /**
  * The domain this deployment is about, used to prefill the SEO tools.
  * Read from what is already configured, so nothing new has to be set:
- * the Search Console property, then the store URL, then env SITE_DOMAIN.
+ * the Search Console property, then the store URL, then the website's own
+ * domain. Env SITE_DOMAIN is the first customer's and is never lent to another website.
  */
+function envDomain(): string | null {
+  try { return hasLegacySamples() ? hostOf(process.env.SITE_DOMAIN || '') : null; } catch { return null; }
+}
+
 export function getDefaultDomain(): string | null {
   try {
     const read = (service: string) =>
       (db().prepare('SELECT key_value FROM api_keys WHERE service = ?').get(service) as any)?.key_value || '';
-    return hostOf(read('gsc_site_main')) || hostOf(read('woocommerce_url')) || hostOf(getAccount().domain) || hostOf(process.env.SITE_DOMAIN || '');
+    return hostOf(read('gsc_site_main')) || hostOf(read('woocommerce_url')) || hostOf(getAccount().domain) || envDomain();
   } catch {
-    return hostOf(process.env.SITE_DOMAIN || '');
+    return envDomain();
   }
 }
 

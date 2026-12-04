@@ -1,3 +1,7 @@
+// Sample numbers written for the first customer. Routes only return these when
+// hasLegacySamples() says so (lib/account.ts). Every other website gets the
+// empty shapes at the bottom of this file.
+
 // ── SEO Demo ──────────────────────────────────────────────────────────────────
 export const SEO_DEMO = {
   rankings: [
@@ -104,3 +108,6 @@ export const OVERALL_DEMO = {
     { name: 'Organic / Direct', spend: 0, revenue: 53900, roas: 0 },
   ],
 };
+
+// ── Empty shapes: a website with nothing connected yet ───────────────────────
+export const ADS_EMPTY = { spend: 0, revenue: 0, roas: 0, conversions: 0, cpc: 0, campaigns: [], monthly: [] };

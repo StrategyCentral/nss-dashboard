@@ -249,7 +249,7 @@ function NodeDetailPanel({ node, keywords, nodes, onClose, onRefresh }: any) {
                 ))}
               </select></div>
             <div><label className="form-label">Silo Term</label>
-              <input className="form-input" placeholder="e.g. Waxing" value={editForm.silo} onChange={e => setEditForm((f: any) => ({ ...f, silo: e.target.value }))} /></div>
+              <input className="form-input" placeholder="e.g. Services" value={editForm.silo} onChange={e => setEditForm((f: any) => ({ ...f, silo: e.target.value }))} /></div>
           </div>
           <button onClick={saveEdit} className="btn btn-pink" style={{ fontSize: 12, marginTop: 12, width: '100%' }}>Save Changes</button>
         </div>
@@ -784,15 +784,15 @@ function SiteStructureVisualiser({ nodes, links, keywords, onRefresh }: any) {
         <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)', borderRadius: 10, padding: 16, marginBottom: 16 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginBottom: 12 }}>
             <div><label className="form-label">Page Name *</label>
-              <input className="form-input" placeholder="e.g. Wax Strips" value={addForm.label} onChange={e => setAddForm(f => ({ ...f, label: e.target.value }))} /></div>
+              <input className="form-input" placeholder="e.g. Page name" value={addForm.label} onChange={e => setAddForm(f => ({ ...f, label: e.target.value }))} /></div>
             <div><label className="form-label">URL</label>
-              <input className="form-input" placeholder="/waxing/wax-strips/" value={addForm.url} onChange={e => setAddForm(f => ({ ...f, url: e.target.value }))} /></div>
+              <input className="form-input" placeholder="/category/page/" value={addForm.url} onChange={e => setAddForm(f => ({ ...f, url: e.target.value }))} /></div>
             <div><label className="form-label">Type</label>
               <select className="form-input" value={addForm.type} onChange={e => setAddForm(f => ({ ...f, type: e.target.value }))}>
                 {ALL_TYPES.map(t => <option key={t} value={t}>{NODE_TYPE_LABELS[t] || t}</option>)}
               </select></div>
             <div><label className="form-label">Silo Term</label>
-              <input className="form-input" placeholder="e.g. Waxing" value={addForm.silo} onChange={e => setAddForm(f => ({ ...f, silo: e.target.value }))} /></div>
+              <input className="form-input" placeholder="e.g. Services" value={addForm.silo} onChange={e => setAddForm(f => ({ ...f, silo: e.target.value }))} /></div>
             <div><label className="form-label">Parent Page</label>
               <select className="form-input" value={addForm.parent} onChange={e => setAddForm(f => ({ ...f, parent: e.target.value }))}>
                 <option value="">— None (root) —</option>
@@ -825,10 +825,10 @@ function SiteStructureVisualiser({ nodes, links, keywords, onRefresh }: any) {
               onClick={() => {
                 const template = [
                   'label,url,type,status,silo,parent,position,traffic,clicks',
-                  'Wax Strips,/waxing/wax-strips/,category,live,Waxing,silo-waxing,3,340,28',
-                  'Hard Wax Beads,/waxing/hard-wax/,category,planned,Waxing,silo-waxing,,0,0',
-                  'How To Brazilian Wax,/blog/how-to-brazilian-wax/,post,live,Waxing,cat-wax-strips,6,520,41',
-                  'Gel Polish,/nails/gel-polish/,category,live,Nails,silo-nails,5,380,29',
+                  'Services,/services/,silo,live,Services,home,4,900,60',
+                  'Service One,/services/service-one/,category,live,Services,silo-services,3,340,28',
+                  'Service Two,/services/service-two/,category,planned,Services,silo-services,,0,0',
+                  'How To Choose A Service,/blog/how-to-choose/,post,live,Services,silo-services,6,520,41',
                 ].join('\n');
                 const blob = new Blob([template], { type: 'text/csv' });
                 const url = URL.createObjectURL(blob);
@@ -853,7 +853,7 @@ function SiteStructureVisualiser({ nodes, links, keywords, onRefresh }: any) {
             <textarea
               className="form-input"
               rows={6}
-              placeholder={`label,url,type,status,silo,parent\nWax Strips,/waxing/wax-strips/,category,live,Waxing,silo-waxing\nHard Wax Beads,/waxing/hard-wax/,category,planned,Waxing,silo-waxing`}
+              placeholder={`label,url,type,status,silo,parent\nService One,/services/service-one/,category,live,Services,silo-services\nService Two,/services/service-two/,category,planned,Services,silo-services`}
               value={csvText}
               onChange={e => { setCsvText(e.target.value); parseStructureCsv(e.target.value); }}
               style={{ fontFamily: 'monospace', fontSize: 11, width: '100%' }}
@@ -928,7 +928,7 @@ function SiteStructureVisualiser({ nodes, links, keywords, onRefresh }: any) {
           </div>
 
           <div style={{ marginTop: 10, fontSize: 11, color: 'var(--muted)', lineHeight: 1.5 }}>
-            💡 <strong>Tip:</strong> Set <code style={{ background: 'rgba(255,255,255,0.06)', padding: '1px 4px', borderRadius: 3 }}>parent</code> to an existing node ID (e.g. <code style={{ background: 'rgba(255,255,255,0.06)', padding: '1px 4px', borderRadius: 3 }}>silo-waxing</code>) to nest pages under a parent. Import creates links automatically.
+            💡 <strong>Tip:</strong> Set <code style={{ background: 'rgba(255,255,255,0.06)', padding: '1px 4px', borderRadius: 3 }}>parent</code> to an existing node ID (e.g. <code style={{ background: 'rgba(255,255,255,0.06)', padding: '1px 4px', borderRadius: 3 }}>silo-services</code>) to nest pages under a parent. Import creates links automatically.
           </div>
         </div>
       )}
@@ -1119,11 +1119,11 @@ function LinkMonitorTab() {
             </div>
             <div>
               <label style={{ fontSize: 11, color: 'var(--muted)', display: 'block', marginBottom: 3 }}>Anchor Text</label>
-              <input value={form.anchor_text} onChange={e => setForm({ ...form, anchor_text: e.target.value })} placeholder="e.g. wax strips wholesale" style={inputStyle} />
+              <input value={form.anchor_text} onChange={e => setForm({ ...form, anchor_text: e.target.value })} placeholder="e.g. the clickable words of the link" style={inputStyle} />
             </div>
             <div>
               <label style={{ fontSize: 11, color: 'var(--muted)', display: 'block', marginBottom: 3 }}>Keyword to find on page</label>
-              <input value={form.keyword} onChange={e => setForm({ ...form, keyword: e.target.value })} placeholder="e.g. salon supplies" style={inputStyle} />
+              <input value={form.keyword} onChange={e => setForm({ ...form, keyword: e.target.value })} placeholder="e.g. the search you want to rank for" style={inputStyle} />
             </div>
           </div>
           <div style={{ marginBottom: 12 }}>
@@ -1147,7 +1147,7 @@ function LinkMonitorTab() {
             Paste CSV with columns: <code style={{ background: 'rgba(255,255,255,0.08)', padding: '1px 5px', borderRadius: 3 }}>source_url,target_url,anchor_text,keyword,notes</code> (header row required)
           </div>
           <textarea value={bulkCsv} onChange={e => { setBulkCsv(e.target.value); setBulkParsed([]); }} rows={6}
-            placeholder={"source_url,target_url,anchor_text,keyword\nhttps://example.com/page,https://yoursite.com/wax,buy wax strips,wax strips"}
+            placeholder={"source_url,target_url,anchor_text,keyword\nhttps://example.com/page,https://yoursite.com/page,clickable words,target keyword"}
             style={{ ...inputStyle, resize: 'vertical', fontFamily: 'monospace', fontSize: 11, lineHeight: 1.5, marginBottom: 10 }} />
           {bulkParsed.length > 0 && (
             <div style={{ fontSize: 12, color: '#a8cf45', marginBottom: 10 }}>
@@ -1263,9 +1263,12 @@ export default function SeoPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [showAll, setShowAll] = useState(false);
   const [showAddKw, setShowAddKw] = useState(false);
-  const [addKwForm, setAddKwForm] = useState({ keyword: '', url: '', category: 'Waxing', volume: '', position: '' });
+  const [addKwForm, setAddKwForm] = useState({ keyword: '', url: '', category: '', volume: '', position: '' });
   const [saving, setSaving] = useState(false);
   const [source, setSource] = useState('demo');
+  // The search tiles and trend chart below are sample numbers. Only a website that still has
+  // samples (the first customer) shows them; any other website sees what to connect instead.
+  const [hasSamples, setHasSamples] = useState<boolean | null>(null);
   const [mainTab, setMainTab] = useState<'rankings'|'structure'|'links'|'articles'|'audit'|'research'|'backlinks'|'tracker'|'engine'|'trawler'>('rankings');
   // Keyword handed from Keyword Research to the Article Writer.
   const [writeKeyword, setWriteKeyword] = useState('');
@@ -1278,6 +1281,7 @@ export default function SeoPage() {
   useEffect(() => {
     loadKeywords();
     loadStructure();
+    fetch('/api/data/seo').then(r => r.json()).then(d => setHasSamples(d?.source !== 'empty')).catch(() => setHasSamples(false));
     fetch('/api/auth/me').then(r => r.ok ? r.json() : null).then(d => { setIsAdmin(d?.role === 'admin'); setIsStaff(!!d?.platform); }).catch(() => {});
   }, []);
 
@@ -1307,7 +1311,7 @@ export default function SeoPage() {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...addKwForm, volume: parseInt(addKwForm.volume) || 0, position: parseInt(addKwForm.position) || null }),
       });
-      setAddKwForm({ keyword: '', url: '', category: 'Waxing', volume: '', position: '' });
+      setAddKwForm({ keyword: '', url: '', category: '', volume: '', position: '' });
       setShowAddKw(false);
       loadKeywords();
     } finally { setSaving(false); }
@@ -1373,7 +1377,7 @@ export default function SeoPage() {
           <h1 className="section-title" style={{ fontSize: 26 }}>SEO</h1>
           <p className="section-sub">Rankings, rank tracking, site audit, keyword research, backlinks, site structure</p>
         </div>
-        {source === 'demo' && <span className="badge badge-demo">Demo Data</span>}
+        {source === 'demo' && hasSamples && <span className="badge badge-demo">Demo Data</span>}
       </div>
 
       {/* Top-level tab nav */}
@@ -1395,12 +1399,22 @@ export default function SeoPage() {
       {mainTab === 'rankings' && (
       <div>
 
+      {hasSamples === false && (
+        <div className="card" style={{ marginBottom: 20, padding: 20 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4 }}>No search numbers for this website yet</div>
+          <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.6 }}>
+            Connect Google under Settings → Connections, pick the Search Console property, then press Sync GSC. Keywords you add or sync are listed below.
+          </div>
+        </div>
+      )}
+
+      {hasSamples && (<>
       {/* KPI Cards */}
       <div className="stats-grid" style={{ marginBottom: 24 }}>
         <KpiCard label="Avg Position" value={current.avgPos} sub="vs prev period" color="var(--green)" prev={previous.avgPos} tooltip="Average ranking across all keywords. Lower = better. Green means you improved." />
         <KpiCard label="Organic Clicks" value={current.clicks.toLocaleString()} sub="Last 30 days" color="var(--blue)" prev={previous.clicks} tooltip="Total clicks from Google. More clicks = more free traffic without paying for ads." />
-        <KpiCard label="Impressions" value={(current.impressions / 1000).toFixed(1) + 'K'} sub="Search impressions" color="var(--yellow)" prev={previous.impressions} tooltip="How many times NSS appeared in Google results." />
-        <KpiCard label="Avg CTR" value={current.ctr + '%'} sub="Click-through rate" color="var(--pink)" prev={previous.ctr} tooltip="% of people who clicked after seeing NSS in Google." />
+        <KpiCard label="Impressions" value={(current.impressions / 1000).toFixed(1) + 'K'} sub="Search impressions" color="var(--yellow)" prev={previous.impressions} tooltip="How many times the site appeared in Google results." />
+        <KpiCard label="Avg CTR" value={current.ctr + '%'} sub="Click-through rate" color="var(--pink)" prev={previous.ctr} tooltip="% of people who clicked after seeing the site in Google." />
       </div>
 
       {/* Trend Chart */}
@@ -1457,6 +1471,7 @@ export default function SeoPage() {
           </LineChart>
         </ResponsiveContainer>
       </div>
+      </>)}
 
       {/* Keywords Table */}
       <div className="card" style={{ marginBottom: 20 }}>
@@ -1489,15 +1504,15 @@ export default function SeoPage() {
           <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)', borderRadius: 10, padding: 16, marginBottom: 16 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 2fr 1fr 1fr 1fr', gap: 10, marginBottom: 12 }}>
               <div><label className="form-label">Keyword *</label>
-                <input className="form-input" placeholder="e.g. wax strips australia" value={addKwForm.keyword}
+                <input className="form-input" placeholder="e.g. the search you want to rank for" value={addKwForm.keyword}
                   onChange={e => setAddKwForm(f => ({ ...f, keyword: e.target.value }))} /></div>
               <div><label className="form-label">Page URL</label>
-                <input className="form-input" placeholder="/waxing/wax-strips/" value={addKwForm.url}
+                <input className="form-input" placeholder="/category/page/" value={addKwForm.url}
                   onChange={e => setAddKwForm(f => ({ ...f, url: e.target.value }))} /></div>
               <div><label className="form-label">Category</label>
-                <select className="form-input" value={addKwForm.category} onChange={e => setAddKwForm(f => ({ ...f, category: e.target.value }))}>
-                  {['Waxing', 'Nails', 'Tanning', 'Hair', 'Skincare', 'Equipment', 'Other'].map(c => <option key={c}>{c}</option>)}
-                </select></div>
+                <input className="form-input" list="kw-categories" placeholder="Pick or type a new one" value={addKwForm.category}
+                  onChange={e => setAddKwForm(f => ({ ...f, category: e.target.value }))} />
+                <datalist id="kw-categories">{categories.filter(c => c !== 'All').map(c => <option key={c} value={c} />)}</datalist></div>
               <div><label className="form-label">Volume/mo</label>
                 <input className="form-input" type="number" placeholder="1200" value={addKwForm.volume}
                   onChange={e => setAddKwForm(f => ({ ...f, volume: e.target.value }))} /></div>

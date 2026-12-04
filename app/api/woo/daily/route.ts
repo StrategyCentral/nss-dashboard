@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
-import { requireStore } from '@/lib/account';
+import { requireStore, StoreNotConnectedError } from '@/lib/account';
 
 
 async function fetchPage(after: string, before: string, page: number): Promise<any[]> {
@@ -48,6 +48,8 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ daily, totalRevenue: parseFloat(totalRevenue.toFixed(2)), totalOrders, dateRange: { after, before } });
   } catch (err: any) {
+    // No store on this website yet is a normal state, not a failure.
+    if (err instanceof StoreNotConnectedError) return NextResponse.json({ daily: [], totalRevenue: 0, totalOrders: 0, notConnected: true });
     console.error('WooCommerce daily:', err.message);
     return NextResponse.json({ error: err.message, daily: [] }, { status: 500 });
   }

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import NoDataYet from '../_components/NoDataYet';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
 export default function OverallRoiPage() {
@@ -10,6 +11,11 @@ export default function OverallRoiPage() {
     fetch('/api/data/overall').then(r => r.json()).then(d => { setData(d.data); setSource(d.source); });
   }, []);
 
+  if (source === 'empty') return (
+    <NoDataYet title="Overall ROI" sub="Combined performance across all marketing channels"
+      what="This screen adds up spend and revenue across every channel. Connect the store and the ad accounts for this website and it fills in."
+      steps={[{ label: 'Connections', href: '/admin/connections' }, { label: 'Project Assets', href: '/admin/assets' }]} />
+  );
   if (!data) return <div style={{ color: 'var(--muted)', padding: 40 }}>Loading…</div>;
 
   const COLORS = ['#04AAE8', '#A8CF45', '#FFCC2A', '#E7258D'];
