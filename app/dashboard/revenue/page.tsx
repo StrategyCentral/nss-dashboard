@@ -190,6 +190,11 @@ export default function RevenuePage() {
 
       {!loading && data && (
         <>
+          {data.summary.partial && (
+            <div style={{ background: 'rgba(255,230,0,0.06)', border: '1px solid rgba(255,230,0,0.25)', borderRadius: 10, padding: '10px 16px', marginBottom: 16, fontSize: 12, color: 'var(--muted)', lineHeight: 1.6 }}>
+              <span style={{ color: '#ffe600', fontWeight: 700 }}>Part of the period.</span> The store has {data.summary.storeOrders.toLocaleString()} orders in this period. This screen reads the latest {data.summary.totalOrders}, so every total below covers those {data.summary.totalOrders} orders only. Whole month totals by channel are on Overall ROI.
+            </div>
+          )}
           {/* KPIs */}
           <div className="stats-grid" style={{ marginBottom: 24 }}>
             {[

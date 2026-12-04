@@ -1,102 +1,15 @@
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
-import { GOOGLE_DEMO, ADS_EMPTY } from '@/lib/demo-data';
-import { hasLegacySamples } from '@/lib/account';
-import { getOAuthToken, saveOAuthToken, getDb } from '@/lib/db';
-
-const GOOGLE_ADS_API_VERSION = 'v20';
-
-// ── Token refresh ──────────────────────────────────────────────────────────────
-async function getValidGoogleToken(): Promise<string | null> {
-  const token = getOAuthToken('google');
-  if (!token?.access_token) return null;
-
-  if (token.expires_at) {
-    const expiresAt = new Date(token.expires_at).getTime();
-    if (Date.now() < expiresAt - 5 * 60 * 1000) return token.access_token;
-  }
-
-  if (!token.refresh_token) {
-    console.error('[Google OAuth] Token expired and no refresh_token stored — reconnect required');
-    return null;
-  }
-
-  try {
-    const res = await fetch('https://oauth2.googleapis.com/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'refresh_token',
-        refresh_token: token.refresh_token,
-        client_id: process.env.GOOGLE_CLIENT_ID || '',
-        client_secret: process.env.GOOGLE_CLIENT_SECRET || '',
-      }),
-    });
-    const data = await res.json();
-    if (!data.access_token) {
-      console.error('[Google OAuth] Refresh failed:', JSON.stringify(data));
-      return null; // Force re-auth rather than using expired token
-    }
-
-    saveOAuthToken('google', {
-      access_token: data.access_token,
-      refresh_token: token.refresh_token,
-      expires_at: data.expires_in ? new Date(Date.now() + data.expires_in * 1000).toISOString() : undefined,
-      scope: token.scope,
-      extra_data: token.extra_data,
-    });
-    return data.access_token;
-  } catch (e: any) {
-    console.error('[Google OAuth] Refresh exception:', e.message);
-    return null; // Force re-auth
-  }
-}
-
-// ── Google Ads GAQL query ──────────────────────────────────────────────────────
-async function gaqlQuery(accessToken: string, clientCid: string, managerCid: string, devToken: string, query: string) {
-  const url = `https://googleads.googleapis.com/${GOOGLE_ADS_API_VERSION}/customers/${clientCid}/googleAds:search`;
-
-  const headers: Record<string, string> = {
-    'Authorization': `Bearer ${accessToken}`,
-    'developer-token': devToken,
-    'Content-Type': 'application/json',
-  };
-
-  if (managerCid && managerCid !== clientCid) {
-    headers['login-customer-id'] = managerCid;
-  }
-
-  console.log('[Google Ads] Calling:', url, '| manager:', managerCid || 'none');
-
-  const res = await fetch(url, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ query }),
-    signal: AbortSignal.timeout(12000),
-  });
-
-  if (!res.ok) {
-    const rawText = await res.text().catch(() => '');
-    console.error('[Google Ads] Error status:', res.status, '| body:', rawText.substring(0, 500));
-    let errBody: any = {};
-    try { errBody = JSON.parse(rawText); } catch { /* non-JSON */ }
-    const detail =
-      errBody?.error?.details?.[0]?.errors?.[0]?.message ||
-      errBody?.error?.message ||
-      rawText.substring(0, 200) ||
-      `HTTP ${res.status}`;
-    throw new Error(`[${res.status}] ${detail}`);
-  }
-  return res.json();
-}
+import { ADS_EMPTY } from '@/lib/ads-empty';
+import { googleAdsConfig, gaqlQuery, type GoogleAdsConfig } from '@/lib/google-ads';
 
 // ── Build dashboard data ───────────────────────────────────────────────────────
-async function fetchGoogleAdsData(accessToken: string, clientCid: string, managerCid: string, devToken: string) {
+async function fetchGoogleAdsData(cfg: GoogleAdsConfig) {
   const today = new Date().toISOString().split('T')[0];
   const sixMonthsAgo = new Date(Date.now() - 183 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
   const [campaignRes, monthlyRes] = await Promise.all([
-    gaqlQuery(accessToken, clientCid, managerCid, devToken, `
+    gaqlQuery(cfg, `
       SELECT campaign.name,
              metrics.cost_micros,
              metrics.conversions_value,
@@ -110,7 +23,7 @@ async function fetchGoogleAdsData(accessToken: string, clientCid: string, manage
       ORDER BY metrics.cost_micros DESC
       LIMIT 20
     `),
-    gaqlQuery(accessToken, clientCid, managerCid, devToken, `
+    gaqlQuery(cfg, `
       SELECT segments.month,
              metrics.cost_micros,
              metrics.conversions_value
@@ -166,34 +79,22 @@ export async function GET() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const accessToken = await getValidGoogleToken();
-  const db = getDb();
-  const getKey = (k: string) => (db.prepare('SELECT key_value FROM api_keys WHERE service = ?').get(k) as any)?.key_value || '';
+  const cfg = await googleAdsConfig();
 
-  const customerIdRaw = getKey('google_ads_customer_id');
-  const managerIdRaw  = getKey('google_ads_manager_id') || process.env.GOOGLE_ADS_MANAGER_ID || '';
-  const devToken      = (process.env.GOOGLE_ADS_DEVELOPER_TOKEN || '').trim();
-
-  const clientCid  = customerIdRaw.replace(/-/g, '');
-  const managerCid = managerIdRaw.replace(/-/g, '');
-
-  console.log('[Google Ads] Setup check — token:', !!accessToken, '| clientCid:', clientCid, '| managerCid:', managerCid);
-
-  if (!accessToken || !clientCid || !devToken) {
-    const samples = hasLegacySamples();
+  // Not connected: say so. No sample numbers for anyone.
+  if (!cfg.ready) {
     return NextResponse.json({
-      data: samples ? GOOGLE_DEMO : ADS_EMPTY,
-      source: samples ? 'demo' : 'empty',
-      setup: { hasToken: !!accessToken, hasCustomerId: !!clientCid, hasDevToken: !!devToken },
+      data: ADS_EMPTY,
+      source: 'empty',
+      setup: { hasToken: !!cfg.accessToken, hasCustomerId: !!cfg.clientCid, hasDevToken: !!cfg.devToken },
     });
   }
 
   try {
-    const data = await fetchGoogleAdsData(accessToken, clientCid, managerCid, devToken);
+    const data = await fetchGoogleAdsData(cfg);
     return NextResponse.json({ data, source: 'live' });
   } catch (err: any) {
     console.error('[Google Ads] API error:', err.message);
-    const samples = hasLegacySamples();
-    return NextResponse.json({ data: samples ? GOOGLE_DEMO : ADS_EMPTY, source: samples ? 'demo' : 'empty', error: err.message });
+    return NextResponse.json({ data: ADS_EMPTY, source: 'empty', error: err.message });
   }
 }

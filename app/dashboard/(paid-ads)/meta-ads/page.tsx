@@ -3,23 +3,6 @@ import { useEffect, useState, useRef } from 'react';
 import { ComposedChart, Bar, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
 import { useRouter } from 'next/navigation';
 
-const FB_DEMO_CAMPAIGNS = [
-  { name: 'Ongoing Advantage+ Shopping', spend: 2840, revenue: 13200, roas: 4.65, conversions: 108, clicks: 2290, impressions: 48400, cpc: 1.24, cpa: 26.3, ctr: 4.73,
-    adsets: [
-      { name: 'Advantage+ Ongoing', campaign: 'Ongoing Advantage+ Shopping', spend: 1820, revenue: 8640, roas: 4.75, conversions: 71, clicks: 1480, impressions: 31200, cpc: 1.23, cpa: 25.6, ctr: 4.74,
-        ads: [
-          { name: 'IMAGE AD 1', spend: 680, revenue: 3240, roas: 4.76, conversions: 27, clicks: 550, impressions: 11600, cpc: 1.24, cpa: 25.2, reach: 8200, frequency: 1.41 },
-          { name: 'IMAGE Ad 2', spend: 590, revenue: 2820, roas: 4.78, conversions: 23, clicks: 480, impressions: 10100, cpc: 1.23, cpa: 25.7, reach: 7400, frequency: 1.36 },
-          { name: 'Productfeed Ad', spend: 550, revenue: 2580, roas: 4.69, conversions: 21, clicks: 450, impressions: 9500, cpc: 1.22, cpa: 26.2, reach: 7100, frequency: 1.34 },
-        ]},
-    ]},
-  { name: 'Cold Audience Beauty Professionals', spend: 1980, revenue: 8280, roas: 4.18, conversions: 76, clicks: 1620, impressions: 36200, cpc: 1.22, cpa: 26.1, ctr: 4.48,
-    adsets: [
-      { name: 'Beauty Pros Lookalike 1%', campaign: 'Cold Audience Beauty Professionals', spend: 1100, revenue: 4680, roas: 4.25, conversions: 43, clicks: 900, impressions: 20100, cpc: 1.22, cpa: 25.6, ctr: 4.48,
-        ads: [{ name: 'IMAGE Ad 3', spend: 1100, revenue: 4680, roas: 4.25, conversions: 43, clicks: 900, impressions: 20100, cpc: 1.22, cpa: 25.6, reach: 14800, frequency: 1.36 }]},
-    ]},
-];
-
 function fmt(n: number) { return '$' + Math.round(n).toLocaleString(); }
 function fmtK(n: number) { return n >= 1000 ? `$${(n / 1000).toFixed(1)}K` : `$${n}`; }
 
@@ -284,17 +267,19 @@ function AdsetDetailView({ adsetName, ageBreakdown, genderBreakdown }: { adsetNa
   const router = useRouter();
   const [adset, setAdset] = useState<any>(null);
   const [selectedAd, setSelectedAd] = useState<any>(null);
+  const [missing, setMissing] = useState(false);
 
   useEffect(() => {
     const stored = typeof window !== 'undefined' ? localStorage.getItem(`adset_${adsetName}`) : null;
     if (stored) { setAdset(JSON.parse(stored)); return; }
-    for (const c of FB_DEMO_CAMPAIGNS) {
-      const found = c.adsets.find(a => encodeURIComponent(a.name) === adsetName);
-      if (found) { setAdset(found); break; }
-    }
+    setMissing(true);
   }, [adsetName]);
 
-  if (!adset) return <div style={{ color: 'var(--muted)', padding: 40 }}>Loading…</div>;
+  if (!adset) return (
+    <div style={{ color: 'var(--muted)', padding: 40 }}>
+      {missing ? <>This ad set is not loaded in this browser. <a href="/dashboard/meta-ads" style={{ color: '#04aae8' }}>Go back</a> and open it from the campaign list.</> : 'Loading…'}
+    </div>
+  );
 
   return (
     <div>
@@ -335,13 +320,12 @@ function LifetimePerformance({ data }: { data: any }) {
   const maxSpend = Math.max(...data.ads.map((a: any) => a.spend), 1);
   const maxRoas = Math.max(...data.ads.map((a: any) => a.roas), 1);
 
-  const adsetColors: Record<string, string> = {
-    'Beauty Supplies General': '#E7258D',
-    'Lashes': '#04AAE8',
-    'Waxing': '#FFCC2A',
-    'Tanning': '#A8CF45',
-    'Nails': '#ff8c42',
-  };
+  // One colour per ad set, in the order the ad sets appear in this website's own report.
+  const PALETTE = ['#E7258D', '#04AAE8', '#FFCC2A', '#A8CF45', '#ff8c42', '#c084fc', '#22d3ee'];
+  const adsetColors: Record<string, string> = {};
+  for (const a of (data.ads || [])) {
+    if (a.adset && !adsetColors[a.adset]) adsetColors[a.adset] = PALETTE[Object.keys(adsetColors).length % PALETTE.length];
+  }
 
   return (
     <div>
@@ -468,7 +452,7 @@ export default function MetaAdsPage() {
   const router = useRouter();
   const [adsetView, setAdsetView] = useState<string | null>(null);
   const [fbData, setFbData] = useState<any>(null);
-  const [source, setSource] = useState('demo');
+  const [source, setSource] = useState('empty');
   const [filename, setFilename] = useState('');
   const [uploadedAt, setUploadedAt] = useState('');
   const [level, setLevel] = useState('campaign');
@@ -520,16 +504,13 @@ export default function MetaAdsPage() {
   const isCombined = fbData?.format === 'combined_granular';
   // Filter out summary/invalid rows (empty name, "0", or no spend)
   // A website with no Meta data yet: zeros and the upload prompt, never the sample campaigns.
-  const isEmpty = source === 'empty';
-  const rawCampaigns = fbData?.campaigns?.length ? fbData.campaigns : (isEmpty ? [] : FB_DEMO_CAMPAIGNS);
+  const isEmpty = source !== 'live' && source !== 'upload';
+  const rawCampaigns = fbData?.campaigns?.length ? fbData.campaigns : [];
   const campaigns = rawCampaigns.filter((c: any) => c.name && c.name !== '0' && c.name.trim() !== '' && c.spend > 0);
-  const isDemo = !isEmpty && (source === 'demo' || !fbData?.campaigns?.length);
 
-  const totals = isDemo
-    ? campaigns.reduce((acc: any, c: any) => ({ spend: acc.spend + c.spend, revenue: acc.revenue + c.revenue, conversions: acc.conversions + c.conversions, clicks: acc.clicks + c.clicks }), { spend: 0, revenue: 0, conversions: 0, clicks: 0 })
-    : { spend: fbData?.spend || 0, revenue: fbData?.revenue || 0, conversions: fbData?.conversions || 0, clicks: fbData?.clicks || 0 };
+  const totals = { spend: fbData?.spend || 0, revenue: fbData?.revenue || 0, conversions: fbData?.conversions || 0, clicks: fbData?.clicks || 0 };
 
-  const badge = ({ live: { label: 'Live', color: '#a8cf45' }, upload: { label: isCombined ? 'CSV (Combined)' : `CSV (${level})`, color: '#04aae8' }, demo: { label: 'Demo', color: '#888' }, empty: { label: 'No data yet', color: '#888' } } as any)[source] || { label: 'Demo', color: '#888' };
+  const badge = ({ live: { label: 'Live', color: '#a8cf45' }, upload: { label: isCombined ? 'CSV (Combined)' : `CSV (${level})`, color: '#04aae8' }, empty: { label: 'No data yet', color: '#888' } } as any)[source] || { label: 'No data yet', color: '#888' };
   const effectiveRoas = wooTotals.revenue > 0 && totals.spend > 0 ? (wooTotals.revenue / totals.spend).toFixed(2) : null;
   const hasDailyData = isCombined && fbData?.daily?.length > 0;
 
@@ -550,7 +531,7 @@ export default function MetaAdsPage() {
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {source !== 'demo' && source !== 'empty' && (
+          {!isEmpty && (
             <span style={{ fontSize: 12, fontWeight: 600, padding: '4px 10px', borderRadius: 6, background: `${badge.color}18`, color: badge.color, border: `1px solid ${badge.color}33` }}>{badge.label}</span>
           )}
         </div>
@@ -585,12 +566,6 @@ export default function MetaAdsPage() {
         </div>
       )}
 
-      {isDemo && !showUpload && (
-        <div style={{ background: 'rgba(24,119,242,0.06)', border: '1px solid rgba(24,119,242,0.2)', borderRadius: 10, padding: '10px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ fontSize: 12, color: 'var(--muted)' }}>Showing demo data — <span style={{ color: '#04aae8' }}>upload your Meta Ads CSV export</span> for real data</div>
-          <button onClick={() => setShowUpload(true)} className="btn btn-ghost" style={{ fontSize: 11, color: '#04aae8', borderColor: 'rgba(4,170,232,0.3)' }}>Upload now →</button>
-        </div>
-      )}
 
       {/* KPI tiles */}
       <div className="stats-grid" style={{ marginBottom: 20 }}>

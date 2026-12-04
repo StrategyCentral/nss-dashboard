@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { getDb } from '@/lib/db';
-import { getAccount, hasLegacySamples } from '@/lib/account';
+import { getAccount } from '@/lib/account';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -57,9 +57,8 @@ async function fetchSerp(keyword: string): Promise<any[] | null> {
   }
 }
 
-/** Who the article is for. The first customer keeps its original wording; every other website is described by its own name and domain. */
+/** Who the article is for: every website is described by its own name and domain, never by an assumed industry. */
 function businessLine(): string {
-  if (hasLegacySamples()) return 'a salon/beauty professional supply business based in Australia';
   const a = getAccount();
   const who = a.domain ? `${a.name} (${a.domain})` : a.name;
   return `${who}. Write for that business and its customers, and do not assume an industry it is not in`;

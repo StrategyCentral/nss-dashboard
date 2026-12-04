@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { getDb } from '@/lib/db';
-import { SITE_STRUCTURE_NODES, SITE_LINKS } from '@/lib/seo-data';
-import { hasLegacySamples } from '@/lib/account';
 
 function initStructureTable(db: any) {
   db.exec(`
@@ -29,19 +27,7 @@ function initStructureTable(db: any) {
       type TEXT DEFAULT 'internal'
     );
   `);
-  // The starter structure belongs to the first customer. Every other website starts with no pages.
-  if (!hasLegacySamples()) return;
-  const count = (db.prepare('SELECT COUNT(*) as c FROM seo_nodes').get() as any).c;
-  if (count === 0) {
-    const insertNode = db.prepare('INSERT OR IGNORE INTO seo_nodes (id,label,url,type,status,position,traffic,clicks,silo,parent,working_on) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
-    for (const n of SITE_STRUCTURE_NODES) {
-      insertNode.run(n.id, n.label, n.url, n.type, n.status, n.position, n.traffic, n.clicks, n.silo, n.parent, n.workingOn ? 1 : 0);
-    }
-    const insertLink = db.prepare('INSERT INTO seo_links (from_node,to_node,type) VALUES (?,?,?)');
-    for (const l of SITE_LINKS) {
-      insertLink.run(l.from, l.to, l.type);
-    }
-  }
+  // Every website starts with no pages: they come from the crawler, an import or a person.
 }
 
 export async function GET() {
@@ -105,7 +91,7 @@ export async function GET() {
 
     return NextResponse.json({ nodes, links, kwMerged });
   } catch {
-    return NextResponse.json(hasLegacySamples() ? { nodes: SITE_STRUCTURE_NODES, links: SITE_LINKS } : { nodes: [], links: [] });
+    return NextResponse.json({ nodes: [], links: [] });
   }
 }
 

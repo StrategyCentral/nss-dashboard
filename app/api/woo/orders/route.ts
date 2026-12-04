@@ -2,33 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { requireStore, siteUrl, cleanDomain } from '@/lib/account';
 import { getDb } from '@/lib/db';
+import { getMeta, mapChannel } from '@/lib/attribution';
 
 const DEFAULT_MARGIN = 40;
-
-function getMeta(order: any, key: string) {
-  return order.meta_data?.find((m: any) => m.key === key)?.value || '';
-}
-
-function mapChannel(source: string, medium: string, campaign: string, referrer: string, ownHost = '') {
-  const s = source.toLowerCase();
-  const m = medium.toLowerCase();
-  const c = campaign.toLowerCase();
-  const r = referrer.toLowerCase();
-
-  if (m === 'cpc' || m === 'ppc' || m === 'paid') {
-    if (s.includes('google') || c.includes('google')) return { channel: 'Google Ads', color: '#4285F4', icon: '📢' };
-    if (s.includes('facebook') || s.includes('fb') || c.includes('facebook')) return { channel: 'Meta — Facebook', color: '#1877F2', icon: 'f' };
-    if (s.includes('instagram')) return { channel: 'Meta — Instagram', color: '#E1306C', icon: '📸' };
-    if (s.includes('tiktok')) return { channel: 'TikTok Ads', color: '#FE2C55', icon: '♪' };
-    return { channel: 'Paid (Other)', color: '#ff8c42', icon: '💰' };
-  }
-  if (m === 'organic' || s === 'google' || r.includes('google.com')) return { channel: 'SEO / Organic', color: '#a8cf45', icon: '🔍' };
-  if (m === 'email' || s.includes('email') || s.includes('klaviyo')) return { channel: 'Email', color: '#ffe600', icon: '✉' };
-  if (m === 'social' || s.includes('facebook') || s.includes('instagram')) return { channel: 'Social (Organic)', color: '#c084fc', icon: '📱' };
-  if (m === 'referral' || (r && !(ownHost && r.includes(ownHost)))) return { channel: 'Referral', color: '#22d3ee', icon: '🔗' };
-  if (!source && !medium) return { channel: 'Direct', color: '#888', icon: '🌐' };
-  return { channel: 'Other', color: '#888', icon: '🌐' };
-}
 
 export async function GET(req: NextRequest) {
   const session = await getSession();
@@ -65,6 +41,8 @@ export async function GET(req: NextRequest) {
     );
     if (!ordersRes.ok) throw new Error(`WC ${ordersRes.status}`);
     const orders = await ordersRes.json();
+    // The store says how many orders the period really has. This screen reads the latest 100.
+    const storeOrders = Number(ordersRes.headers.get('x-wp-total') || orders.length) || orders.length;
 
     // Get saved product margins
     const db = getDb();
@@ -184,6 +162,8 @@ export async function GET(req: NextRequest) {
         totalRevenue: parseFloat(totalRevenue.toFixed(2)),
         totalProfit: parseFloat(totalProfit.toFixed(2)),
         totalOrders: orders.length,
+        storeOrders,
+        partial: storeOrders > orders.length,
         avgOrderValue: orders.length > 0 ? parseFloat((totalRevenue / orders.length).toFixed(2)) : 0,
         avgMarginPct: totalRevenue > 0 ? parseFloat(((totalProfit / totalRevenue) * 100).toFixed(1)) : defaultMargin,
       },

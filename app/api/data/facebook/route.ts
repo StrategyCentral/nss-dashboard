@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
-import { FACEBOOK_DEMO, ADS_EMPTY } from '@/lib/demo-data';
-import { hasLegacySamples } from '@/lib/account';
+import { ADS_EMPTY } from '@/lib/ads-empty';
+import { metaConfig } from '@/lib/ad-spend';
 
-const AD_ACCOUNT_ID = 'act_1375323549379888';
-
-async function fetchMetaAds(token: string) {
+async function fetchMetaAds(token: string, AD_ACCOUNT_ID: string) {
   const now = new Date();
   const since = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
   const until = now.toISOString().slice(0, 10);
@@ -61,11 +59,9 @@ export async function GET(req: NextRequest) {
 
   // 1. Try live API token
   try {
-    const { getDb } = require('@/lib/db');
-    const db = getDb();
-    const tokenRow = db.prepare("SELECT key_value FROM api_keys WHERE service = 'facebook_access_token'").get() as any;
-    if (tokenRow?.key_value) {
-      const data = await fetchMetaAds(tokenRow.key_value);
+    const { token, adAccount } = metaConfig();
+    if (token && adAccount) {
+      const data = await fetchMetaAds(token, adAccount);
       return NextResponse.json({ data, source: 'live' });
     }
   } catch (err: any) {
@@ -205,7 +201,6 @@ export async function GET(req: NextRequest) {
     }
   } catch (e: any) { console.error('FB upload read:', e.message); }
 
-  // 3. Nothing connected. Only the first customer keeps the sample numbers.
-  if (!hasLegacySamples()) return NextResponse.json({ data: ADS_EMPTY, source: 'empty' });
-  return NextResponse.json({ data: FACEBOOK_DEMO, source: 'demo' });
+  // 3. Nothing connected and nothing uploaded: say so. No sample numbers for anyone.
+  return NextResponse.json({ data: ADS_EMPTY, source: 'empty' });
 }

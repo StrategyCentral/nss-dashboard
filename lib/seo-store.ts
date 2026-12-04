@@ -13,8 +13,8 @@
  *
  * Nothing here is tied to one customer: rows carry the domain they are about.
  */
-import { getDb } from './db';
-import { getAccount, hasLegacySamples } from './account';
+import { getDb, PRIMARY_ACCOUNT_ID } from './db';
+import { getAccount } from './account';
 import type { AuditReport } from './seo-audit/crawler';
 import type { RankResult } from './dataforseo';
 
@@ -105,7 +105,7 @@ function hostOf(value: string): string | null {
  * domain. Env SITE_DOMAIN is the first customer's and is never lent to another website.
  */
 function envDomain(): string | null {
-  try { return hasLegacySamples() ? hostOf(process.env.SITE_DOMAIN || '') : null; } catch { return null; }
+  try { return getAccount().id === PRIMARY_ACCOUNT_ID ? hostOf(process.env.SITE_DOMAIN || '') : null; } catch { return null; }
 }
 
 export function getDefaultDomain(): string | null {
