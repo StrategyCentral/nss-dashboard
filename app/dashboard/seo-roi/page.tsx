@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
+import NoDataYet from '../_components/NoDataYet';
 
 export default function SeoRoiPage() {
   const [data, setData] = useState<any>(null);
@@ -10,6 +11,11 @@ export default function SeoRoiPage() {
     fetch('/api/data/seo-roi').then(r => r.json()).then(d => { setData(d.data); setSource(d.source); });
   }, []);
 
+  if (source === 'empty') return (
+    <NoDataYet title="SEO Cost vs Revenue" sub="Monthly SEO cost against organic revenue"
+      what="This screen sets what SEO costs each month against the revenue organic search brings in. Add the monthly SEO cost and connect the store for this website and it fills in."
+      steps={[{ label: 'SEO costs', href: '/admin/seo-costs' }, { label: 'Connections', href: '/admin/connections' }]} />
+  );
   if (!data) return <div style={{ color: 'var(--muted)', padding: 40 }}>Loading…</div>;
 
   const CustomTooltip = ({ active, payload, label }: any) => {

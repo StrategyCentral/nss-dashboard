@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { getDb } from '@/lib/db';
 import { SEO_KEYWORDS_EXTENDED } from '@/lib/seo-data';
+import { hasLegacySamples } from '@/lib/account';
 
 function initKeywordsTable(db: any) {
   db.exec(`CREATE TABLE IF NOT EXISTS seo_keywords (
@@ -15,6 +16,8 @@ function initKeywordsTable(db: any) {
     trend TEXT DEFAULT 'flat',
     created_at TEXT DEFAULT (datetime('now'))
   )`);
+  // The starter list belongs to the first customer. Every other website starts with no keywords.
+  if (!hasLegacySamples()) return;
   const count = (db.prepare('SELECT COUNT(*) as c FROM seo_keywords').get() as any).c;
   if (count === 0) {
     const insert = db.prepare('INSERT INTO seo_keywords (keyword,position,prev_position,volume,url,category,trend) VALUES (?,?,?,?,?,?,?)');
@@ -33,7 +36,7 @@ export async function GET() {
     const keywords = db.prepare('SELECT * FROM seo_keywords ORDER BY position ASC').all();
     return NextResponse.json({ keywords });
   } catch {
-    return NextResponse.json({ keywords: SEO_KEYWORDS_EXTENDED.map(k => ({ ...k, prev_position: k.prev })) });
+    return NextResponse.json({ keywords: hasLegacySamples() ? SEO_KEYWORDS_EXTENDED.map(k => ({ ...k, prev_position: k.prev })) : [] });
   }
 }
 

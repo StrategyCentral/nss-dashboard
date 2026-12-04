@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
-import { requireStore } from '@/lib/account';
+import { requireStore, hasLegacySamples } from '@/lib/account';
 
 
 // UTM source → channel mapping
@@ -129,15 +129,16 @@ export async function GET(req: NextRequest) {
 
     // If WC returns nothing (new store, no orders), use traffic estimate
     const useEstimate = thisMonth.total === 0;
-    const estTotal = Math.round(traffic * 4.2);
+    // The per-visit estimate was tuned for the first customer. Other websites show zero until a store is connected.
+    const estTotal = hasLegacySamples() ? Math.round(traffic * 4.2) : 0;
 
     return NextResponse.json({
       source: useEstimate ? 'demo' : 'live',
       data: {
         thisMonth: useEstimate ? estTotal : thisMonth.total,
         lastMonth: useEstimate ? Math.round(estTotal * 0.84) : lastMonth.total,
-        orders: useEstimate ? Math.round(traffic * 0.04) : thisMonth.orderCount,
-        avgOrderValue: useEstimate ? 44 : (thisMonth.avgOrderValue || 44),
+        orders: useEstimate ? (hasLegacySamples() ? Math.round(traffic * 0.04) : 0) : thisMonth.orderCount,
+        avgOrderValue: useEstimate ? (hasLegacySamples() ? 44 : 0) : (thisMonth.avgOrderValue || (hasLegacySamples() ? 44 : 0)),
         topProduct: 'See WooCommerce for details',
         channels: useEstimate ? [
           { name: 'SEO / Organic', color: '#a8cf45', icon: '🔍', value: Math.round(estTotal * 0.38) },
@@ -151,14 +152,15 @@ export async function GET(req: NextRequest) {
 
   } catch (err: any) {
     // WooCommerce unavailable — return traffic-based estimate
-    const estTotal = Math.round(traffic * 4.2);
+    // The per-visit estimate was tuned for the first customer. Other websites show zero until a store is connected.
+    const estTotal = hasLegacySamples() ? Math.round(traffic * 4.2) : 0;
     return NextResponse.json({
       source: 'demo',
       data: {
         thisMonth: estTotal,
         lastMonth: Math.round(estTotal * 0.84),
-        orders: Math.round(traffic * 0.04),
-        avgOrderValue: 44,
+        orders: hasLegacySamples() ? Math.round(traffic * 0.04) : 0,
+        avgOrderValue: hasLegacySamples() ? 44 : 0,
         topProduct: 'Connect WooCommerce for live data',
         channels: [
           { name: 'SEO / Organic', color: '#a8cf45', icon: '🔍', value: Math.round(estTotal * 0.38) },

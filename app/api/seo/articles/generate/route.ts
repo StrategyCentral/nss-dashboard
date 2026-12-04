@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { getDb } from '@/lib/db';
+import { getAccount, hasLegacySamples } from '@/lib/account';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -56,6 +57,14 @@ async function fetchSerp(keyword: string): Promise<any[] | null> {
   }
 }
 
+/** Who the article is for. The first customer keeps its original wording; every other website is described by its own name and domain. */
+function businessLine(): string {
+  if (hasLegacySamples()) return 'a salon/beauty professional supply business based in Australia';
+  const a = getAccount();
+  const who = a.domain ? `${a.name} (${a.domain})` : a.name;
+  return `${who}. Write for that business and its customers, and do not assume an industry it is not in`;
+}
+
 function buildSystemPrompt(brandVoice: any | null): string {
   const voiceLines: string[] = [];
   if (brandVoice) {
@@ -72,7 +81,7 @@ function buildSystemPrompt(brandVoice: any | null): string {
     if (brandVoice.example_text) voiceLines.push(`Example tone snippet:\n${brandVoice.example_text}`);
   }
   const voiceBlock = voiceLines.length ? `\n\nBRAND VOICE:\n${voiceLines.join('\n')}` : '';
-  return `You are an expert SEO content writer creating publication-ready articles for a salon/beauty professional supply business based in Australia. Output VALID HTML only — no markdown fences, no preamble.
+  return `You are an expert SEO content writer creating publication-ready articles for ${businessLine()}. Output VALID HTML only — no markdown fences, no preamble.
 
 OUTPUT FORMAT (strict):
 1. Begin with: <!-- meta: 150-160 char meta description here -->

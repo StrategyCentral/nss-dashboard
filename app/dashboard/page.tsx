@@ -155,6 +155,8 @@ function BudgetInput({ channel, period, currentBudget, onSaved }: {
 export default function OverviewPage() {
   const [fb, setFb] = useState<any>(null);
   const [ga, setGa] = useState<any>(null);
+  // Organic revenue for the SEO row. Empty for a website with nothing connected, so it never shows a made-up figure.
+  const [seoRevenue, setSeoRevenue] = useState(0);
   const [channels, setChannels] = useState<any[]>([]);
   const [budgets, setBudgets] = useState<Record<string, number>>({});
   const [editBudget, setEditBudget] = useState<string | null>(null);
@@ -170,6 +172,10 @@ export default function OverviewPage() {
     loadBudgets();
     fetch('/api/data/facebook').then(r => r.json()).then(d => setFb(d.data || d)).catch(() => {});
     fetch('/api/data/google').then(r => r.json()).then(d => setGa(d.data || d)).catch(() => {});
+    fetch('/api/data/seo-roi').then(r => r.json()).then(d => {
+      const months = d?.data?.monthly || [];
+      setSeoRevenue(months.length ? Number(months[months.length - 1].organic_revenue) || 0 : 0);
+    }).catch(() => {});
   }, []);
 
   async function loadChannels() {
@@ -314,7 +320,7 @@ export default function OverviewPage() {
             {channels.map(ch => {
               const spent = spendMap[ch.key] || 0;
               const budget = budgets[ch.key] || 0;
-              const revenue = (ch.key === 'meta' || ch.key === 'facebook') ? (fb?.revenue || 0) : ch.key === 'google' ? (ga?.revenue || 0) : ch.key === 'seo' ? 12800 : 0;
+              const revenue = (ch.key === 'meta' || ch.key === 'facebook') ? (fb?.revenue || 0) : ch.key === 'google' ? (ga?.revenue || 0) : ch.key === 'seo' ? seoRevenue : 0;
               const roas = spent > 0 && revenue > 0 ? (revenue / spent).toFixed(2) : null;
               const over = budget > 0 && spent > budget;
               const met = budget > 0 && spent >= budget * 0.9;

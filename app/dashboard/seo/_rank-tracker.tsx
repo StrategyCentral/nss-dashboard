@@ -153,7 +153,7 @@ export default function RankTrackerTab() {
             <label style={{ flex: '1 1 300px', minWidth: 0 }}>
               <span className="form-label">Keywords (one per line)</span>
               <textarea className="form-input" rows={4} value={newKeywords} onChange={(event) => setNewKeywords(event.target.value)}
-                placeholder={'salon supplies\nwaxing supplies australia'} style={{ resize: 'vertical' }} />
+                placeholder={'your main product or service\nyour service and your city'} style={{ resize: 'vertical' }} />
             </label>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, flex: '1 1 220px' }}>
               <label>

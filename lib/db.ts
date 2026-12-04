@@ -36,6 +36,10 @@ function openAccountDb(accountId: number) {
     db.pragma('journal_mode = WAL');
     initSchema(db, primary);
     if (primary) { initPlatformSchema(db); retireLegacyDefaultPassword(db); }
+    else {
+      // A new website starts empty: take out the first customer's starter rows older builds copied in.
+      try { require('./legacy-samples').removeSeededSamples(db); } catch (e: any) { console.error('[samples] cleanup failed', e?.message); }
+    }
     _dbs.set(accountId, db);
     return db;
   } catch (e: any) {

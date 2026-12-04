@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
-import { FACEBOOK_DEMO } from '@/lib/demo-data';
+import { FACEBOOK_DEMO, ADS_EMPTY } from '@/lib/demo-data';
+import { hasLegacySamples } from '@/lib/account';
 
 const AD_ACCOUNT_ID = 'act_1375323549379888';
 
@@ -204,6 +205,7 @@ export async function GET(req: NextRequest) {
     }
   } catch (e: any) { console.error('FB upload read:', e.message); }
 
-  // 3. Demo fallback
+  // 3. Nothing connected. Only the first customer keeps the sample numbers.
+  if (!hasLegacySamples()) return NextResponse.json({ data: ADS_EMPTY, source: 'empty' });
   return NextResponse.json({ data: FACEBOOK_DEMO, source: 'demo' });
 }

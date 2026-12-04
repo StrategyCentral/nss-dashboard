@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
-import { GOOGLE_DEMO } from '@/lib/demo-data';
+import { GOOGLE_DEMO, ADS_EMPTY } from '@/lib/demo-data';
+import { hasLegacySamples } from '@/lib/account';
 import { getOAuthToken, saveOAuthToken, getDb } from '@/lib/db';
 
 const GOOGLE_ADS_API_VERSION = 'v20';
@@ -179,9 +180,10 @@ export async function GET() {
   console.log('[Google Ads] Setup check — token:', !!accessToken, '| clientCid:', clientCid, '| managerCid:', managerCid);
 
   if (!accessToken || !clientCid || !devToken) {
+    const samples = hasLegacySamples();
     return NextResponse.json({
-      data: GOOGLE_DEMO,
-      source: 'demo',
+      data: samples ? GOOGLE_DEMO : ADS_EMPTY,
+      source: samples ? 'demo' : 'empty',
       setup: { hasToken: !!accessToken, hasCustomerId: !!clientCid, hasDevToken: !!devToken },
     });
   }
@@ -191,6 +193,7 @@ export async function GET() {
     return NextResponse.json({ data, source: 'live' });
   } catch (err: any) {
     console.error('[Google Ads] API error:', err.message);
-    return NextResponse.json({ data: GOOGLE_DEMO, source: 'demo', error: err.message });
+    const samples = hasLegacySamples();
+    return NextResponse.json({ data: samples ? GOOGLE_DEMO : ADS_EMPTY, source: samples ? 'demo' : 'empty', error: err.message });
   }
 }

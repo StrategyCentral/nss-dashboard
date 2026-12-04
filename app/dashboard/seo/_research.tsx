@@ -150,7 +150,7 @@ function difficultyColor(value: number | null): string {
 
 const KEYWORD_KINDS: LookupKind[] = ['keyword-ideas', 'domain-keywords', 'competitors'];
 const MODES: Array<{ kind: LookupKind; label: string; field: string; placeholder: string; help: string }> = [
-  { kind: 'keyword-ideas', label: 'Keyword ideas', field: 'Phrase', placeholder: 'salon supplies', help: 'Longer searches that contain your phrase, with how many people search each month.' },
+  { kind: 'keyword-ideas', label: 'Keyword ideas', field: 'Phrase', placeholder: 'your main product or service', help: 'Longer searches that contain your phrase, with how many people search each month.' },
   { kind: 'domain-keywords', label: 'Domain keywords', field: 'Domain', placeholder: 'example.com', help: 'What a site already ranks for in Google: yours, or a competitor’s.' },
   { kind: 'competitors', label: 'Competitors', field: 'Domain', placeholder: 'example.com', help: 'Sites that rank for the same searches as this one.' },
 ];
