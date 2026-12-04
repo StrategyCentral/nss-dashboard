@@ -24,6 +24,8 @@ const NAV: { href: string; icon: string; label: string; match?: string[] }[] = [
   { href: '/dashboard/lead-shop',       icon: '⊕', label: 'Lead Shop' },
 ];
 const ADMIN = [
+  // Every address the business has online, what was read from each, and where that data went.
+  { href: '/admin/assets',       icon: '◫', label: 'Project Assets' },
   { href: '/admin/connections',  icon: '⟳', label: 'Connections' },
   { href: '/admin/attribution',  icon: '⊞', label: 'Attribution Backfill' },
   { href: '/admin/margins',      icon: '%', label: 'Product Margins' },
