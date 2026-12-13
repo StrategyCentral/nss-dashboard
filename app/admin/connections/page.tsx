@@ -50,6 +50,27 @@ const AD_PLATFORMS = [
   },
 ];
 
+// Organic Reddit (the Reddit Engine). One Reddit app serves every website; each website signs in its own account.
+const COMMUNITY_PLATFORMS = [
+  {
+    id: 'reddit',
+    name: 'Reddit (organic)',
+    desc: 'Drafted replies and your own community, posted only after you approve. Used by the Reddit tab.',
+    color: '#FF4500',
+    bg: 'rgba(255,69,0,0.08)',
+    border: 'rgba(255,69,0,0.25)',
+    icon: <svg width="26" height="26" viewBox="0 0 24 24" fill="#FF4500"><circle cx="12" cy="12" r="11"/><ellipse cx="12" cy="14" rx="6" ry="4" fill="#fff"/><circle cx="9.6" cy="13.6" r="1" fill="#FF4500"/><circle cx="14.4" cy="13.6" r="1" fill="#FF4500"/><circle cx="17.5" cy="6.5" r="1.3" fill="#fff"/></svg>,
+    setupSteps: [
+      'Sign in to reddit.com as the business account, then open reddit.com/prefs/apps',
+      'Create app → type "web app" → name "ACE Marketing Suite"',
+      'Redirect URI: the callback URL below (exactly)',
+      'Copy the id under the app name (Client ID) and the secret → Save',
+      'Connect via OAuth and click Allow on Reddit. No password is stored',
+    ],
+    envVars: [{ key: 'reddit_client_id', label: 'Client ID', hint: 'the string under the app name', secret: false }, { key: 'reddit_client_secret', label: 'Secret', hint: 'secret', secret: true }],
+  },
+];
+
 const GOOGLE_SECTION = {
   color: '#4285F4',
   bg: 'rgba(66,133,244,0.08)',
@@ -422,15 +443,15 @@ function ConnectionsPage() {
       </div>
 
       {/* ── AD PLATFORMS ── */}
-      <div style={{ marginBottom: 8, fontSize: 11, fontFamily: "'Barlow Condensed',sans-serif", letterSpacing: '0.1em', color: 'var(--muted)', textTransform: 'uppercase', padding: '0 2px' }}>Ad Platforms</div>
+      <div style={{ marginBottom: 8, fontSize: 11, fontFamily: "'Barlow Condensed',sans-serif", letterSpacing: '0.1em', color: 'var(--muted)', textTransform: 'uppercase', padding: '0 2px' }}>Ad Platforms and Reddit</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 16 }}>
-        {AD_PLATFORMS.map(p => {
+        {[...AD_PLATFORMS, ...COMMUNITY_PLATFORMS].map(p => {
           const s = oauthStatus[p.id] || { connected: false };
           const isExpanded = expanded[p.id];
           const platformConfigured = p.envVars.filter(e => savedKeys[e.key]).length;
 
           return (
-            <div key={p.id} className="card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div key={p.id} id={p.id} className="card" style={{ padding: 0, overflow: 'hidden', scrollMarginTop: 80 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '18px 24px' }}>
                 <div style={{ width: 44, height: 44, borderRadius: 10, background: p.bg, border: `1px solid ${p.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   {p.icon}

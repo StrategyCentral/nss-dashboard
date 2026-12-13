@@ -129,6 +129,12 @@ export const DATA_ROUTES: DataRoute[] = [
     rule: 'Keywords are a choice, and every check costs money, so the suite offers the tracker and does not pick keywords itself.',
     status: 'hint',
   },
+  {
+    id: 'reddit-community', fact: 'A Reddit community (r/name) the business runs', from: ['social'],
+    to: 'Reddit → Settings → Your community', href: '/dashboard/reddit/settings', store: 'reddit_settings.owned_subreddit',
+    rule: 'An r/ address saved as an asset is offered as the website\'s own community on Reddit → Settings. A person confirms it, and the connected Reddit account must moderate it.',
+    status: 'hint',
+  },
 
   // ── Planned: on the map, not built ─────────────────────────────────────────
   {
