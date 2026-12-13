@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: { serverComponentsExternalPackages: ['better-sqlite3', 'bcryptjs'] },
+  experimental: { serverComponentsExternalPackages: ['better-sqlite3', 'bcryptjs'], instrumentationHook: true },
   typescript: { ignoreBuildErrors: true },
   eslint: { ignoreDuringBuilds: true },
   // The suite is shown inside the ACE Customer Hub in a frame. Only the Hub

@@ -126,6 +126,19 @@ export function getDb() {
 }
 
 /**
+ * One named account's database, for background work that runs outside a
+ * request (the Reddit Engine's scheduler). The caller picks the account
+ * explicitly, so nothing depends on who is signed in.
+ */
+export function getAccountDb(accountId: number) {
+  return openAccountDb(accountId);
+}
+
+export function listAccountIds(): number[] {
+  return (getPlatformDb().prepare('SELECT id FROM accounts ORDER BY id').all() as { id: number }[]).map(r => r.id);
+}
+
+/**
  * Platform tables: customer accounts, and which account each user belongs to.
  * users.account_id NULL = ACE staff, who can open every account.
  */
