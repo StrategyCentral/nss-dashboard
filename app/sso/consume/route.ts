@@ -5,7 +5,8 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { getPlatformDb } from '@/lib/db';
-import { signToken, SSO_COOKIE, cookieOptions } from '@/lib/auth';
+import { signToken, SSO_COOKIE, ACCOUNT_COOKIE, cookieOptions } from '@/lib/auth';
+import { getAccountById } from '@/lib/account';
 
 /**
  * GET /sso/consume?token=<hub jwt>&next=/dashboard/seo
@@ -33,11 +34,14 @@ function publicUrl(request: NextRequest, path: string): string {
   return host ? new URL(path, `${proto}://${host}`).toString() : new URL(path, request.url).toString();
 }
 
-// After signing in, the only /api path allowed as a landing spot: opening a linked app.
+// After signing in, the only /api paths allowed as a landing spot: opening a
+// linked app, and starting a sign-in (Reddit, Google, Meta) from a Connect
+// button in the Hub's frame, whose sign-in pages will not load in a frame.
 const APP_LAUNCH = /^\/api\/apps\/[a-z0-9-]{1,40}\/launch$/;
+const OAUTH_START = /^\/api\/oauth\/(google|facebook|linkedin|tiktok|reddit)(\?account=\d{1,9})?$/; // the app/api/oauth/<platform> start routes
 
 function safeNext(next: string | null): string {
-  if (next && APP_LAUNCH.test(next)) return next;
+  if (next && (APP_LAUNCH.test(next) || OAUTH_START.test(next))) return next;
   if (!next || next === '/' || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')
     || /[\u0000-\u001f\u007f]/.test(next) || next.startsWith('/sso') || next.startsWith('/api/')) return '/dashboard';
   try {
@@ -47,6 +51,21 @@ function safeNext(next: string | null): string {
     return '/dashboard';
   }
   return next;
+}
+
+/**
+ * ACE staff opening a page full screen from the Hub's frame bring the website
+ * they were working in as ?account=<id> (lib/full-screen.ts). Take it off the
+ * landing path; the caller sets it as the chosen website.
+ */
+function takeAccount(next: string): { path: string; accountId: number | null } {
+  const base = 'https://suite.invalid';
+  const u = new URL(next, base);
+  const raw = u.searchParams.get('account');
+  if (raw === null) return { path: next, accountId: null };
+  u.searchParams.delete('account');
+  const id = Number(raw);
+  return { path: u.pathname + u.search + u.hash, accountId: Number.isInteger(id) && id > 0 ? id : null };
 }
 
 async function verifyHubToken(token: string): Promise<{ email: string; hub_user_id: string; role?: string } | null> {
@@ -104,7 +123,12 @@ export async function GET(request: NextRequest) {
   if (!user) return NextResponse.redirect(publicUrl(request, '/no-access?reason=role'));
 
   const session = signToken({ id: user.id, email: user.email, role: user.role });
-  const res = NextResponse.redirect(publicUrl(request, next));
+  const { path: landing, accountId } = takeAccount(next);
+  const res = NextResponse.redirect(publicUrl(request, landing));
   res.cookies.set(SSO_COOKIE, session, cookieOptions(SSO_TTL_SECONDS));
+  // Only ACE staff (no account of their own) choose a website, as with the switcher.
+  if (accountId && user.account_id == null && getAccountById(accountId)) {
+    res.cookies.set(ACCOUNT_COOKIE, String(accountId), cookieOptions());
+  }
   return res;
 }

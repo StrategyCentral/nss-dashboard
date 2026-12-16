@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { Header, REDDIT_ORANGE, api, useOverview, type Overview } from '../_shared';
+import { useSignInLinks } from '@/lib/full-screen';
 
 type Sub = Overview['subreddits'][number];
 
@@ -30,6 +31,8 @@ function SettingsInner() {
   const [newSub, setNewSub] = useState('');
   const [saved, setSaved] = useState('');
   const [busy, setBusy] = useState(false);
+  // Reddit's sign-in page will not load inside the Hub's frame: there, Connect opens a new tab.
+  const { framed, signInLink } = useSignInLinks();
 
   useEffect(() => { if (o) { setS(o.settings); setSubs(o.subreddits); } }, [o]);
 
@@ -77,13 +80,18 @@ function SettingsInner() {
           </div>
           {can && o.appSaved && (o.connected ? (
             <>
-              <a href="/api/oauth/reddit" className="btn btn-ghost" style={{ fontSize: 12, textDecoration: 'none' }}>↻ Reconnect</a>
+              <a {...signInLink('/api/oauth/reddit')} className="btn btn-ghost" style={{ fontSize: 12, textDecoration: 'none' }}>↻ Reconnect{framed ? ' ↗' : ''}</a>
               <button onClick={disconnect} className="btn btn-ghost" style={{ fontSize: 12, color: '#ff6b6b' }}>Disconnect</button>
             </>
           ) : (
-            <a href="/api/oauth/reddit" className="btn btn-pink" style={{ fontSize: 12, textDecoration: 'none', background: REDDIT_ORANGE }}>Connect Reddit →</a>
+            <a {...signInLink('/api/oauth/reddit')} className="btn btn-pink" style={{ fontSize: 12, textDecoration: 'none', background: REDDIT_ORANGE }}>{framed ? 'Connect Reddit ↗' : 'Connect Reddit →'}</a>
           ))}
         </div>
+        {framed && can && o.appSaved && (
+          <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 8 }}>
+            Reddit&apos;s sign-in page will not open inside the Hub, so {o.connected ? 'Reconnect' : 'Connect'} opens it in a new tab, in this website. When Reddit says you are connected, close that tab and refresh this page.
+          </div>
+        )}
         <div style={{ marginTop: 14, display: 'flex', gap: 18, flexWrap: 'wrap', fontSize: 13 }}>
           <label style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: can ? 'pointer' : 'default' }}>
             <input type="checkbox" disabled={!can} checked={!!s.enabled} onChange={e => set('enabled', e.target.checked)} /> Engine on (posts approved items by itself)

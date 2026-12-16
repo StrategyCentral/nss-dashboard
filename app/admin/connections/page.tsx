@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { useSignInLinks } from '@/lib/full-screen';
 
 // ── Platform definitions ──────────────────────────────────────────────────────
 
@@ -194,6 +195,16 @@ function ConnectionsPage() {
   const [googleExpanded, setGoogleExpanded] = useState(false);
   const [wooExpanded, setWooExpanded] = useState(false);
   const searchParams = useSearchParams();
+  // Google, Meta and Reddit sign-in pages will not load inside the Hub's frame: there, Connect opens a new tab.
+  const { framed, signInLink } = useSignInLinks();
+
+  // Inside the Hub the sign-in finishes in that other tab: re-read who is connected when this tab is shown again.
+  useEffect(() => {
+    if (!framed) return;
+    const onShow = () => { if (document.visibilityState === 'visible') loadOAuthStatus(); };
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
+  }, [framed]);
 
   useEffect(() => {
     loadOAuthStatus();
@@ -322,6 +333,11 @@ function ConnectionsPage() {
       <div style={{ marginBottom: 28 }}>
         <h1 className="section-title" style={{ fontSize: 26 }}>Connections</h1>
         <p className="section-sub">Connect all your platforms in one place — OAuth for Google, tokens for Meta, API keys for WooCommerce</p>
+        {framed && (
+          <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 8 }}>
+            Inside the Hub, Connect buttons open a new tab (sign-in pages will not load in here), in this website. Finish there, close it, and this page updates.
+          </p>
+        )}
       </div>
 
       {successPlatform && (
@@ -355,7 +371,7 @@ function ConnectionsPage() {
           <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
             {oauthStatus['google']?.connected ? (
               <>
-                <a href="/api/oauth/google" className="btn btn-ghost" style={{ fontSize: 12, padding: '7px 14px', textDecoration: 'none' }}>↻ Reconnect</a>
+                <a {...signInLink('/api/oauth/google')} className="btn btn-ghost" style={{ fontSize: 12, padding: '7px 14px', textDecoration: 'none' }}>↻ Reconnect{framed ? ' ↗' : ''}</a>
                 <button onClick={() => disconnect('google')} className="btn btn-ghost" style={{ fontSize: 12, padding: '7px 14px', color: '#ff6b6b', borderColor: 'rgba(255,107,107,0.3)' }}>Disconnect</button>
               </>
             ) : (
@@ -407,8 +423,8 @@ function ConnectionsPage() {
                 </div>
 
                 <div style={{ paddingTop: 4, borderTop: '1px solid var(--border)' }}>
-                  <a href="/api/oauth/google" className="btn btn-pink" style={{ fontSize: 12, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    Connect Google →
+                  <a {...signInLink('/api/oauth/google')} className="btn btn-pink" style={{ fontSize: 12, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    Connect Google {framed ? '↗' : '→'}
                   </a>
                   <p style={{ fontSize: 11, color: 'var(--muted)', marginTop: 8 }}>Save your IDs above first, then click Connect Google to authorise all Google services at once.</p>
                 </div>
@@ -467,7 +483,7 @@ function ConnectionsPage() {
                 <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
                   {s.connected ? (
                     <>
-                      <a href={`/api/oauth/${p.id}`} className="btn btn-ghost" style={{ fontSize: 12, padding: '6px 12px', textDecoration: 'none' }}>↻ Reconnect</a>
+                      <a {...signInLink(`/api/oauth/${p.id}`)} className="btn btn-ghost" style={{ fontSize: 12, padding: '6px 12px', textDecoration: 'none' }}>↻ Reconnect{framed ? ' ↗' : ''}</a>
                       <button onClick={() => disconnect(p.id)} className="btn btn-ghost" style={{ fontSize: 12, padding: '6px 12px', color: '#ff6b6b', borderColor: 'rgba(255,107,107,0.3)' }}>Disconnect</button>
                     </>
                   ) : (
@@ -508,8 +524,8 @@ function ConnectionsPage() {
                         ))}
                       </div>
                       {!(p as any).tokenPaste && (
-                        <a href={`/api/oauth/${p.id}`} className="btn btn-pink" style={{ fontSize: 12, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                          Connect via OAuth →
+                        <a {...signInLink(`/api/oauth/${p.id}`)} className="btn btn-pink" style={{ fontSize: 12, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          Connect via OAuth {framed ? '↗' : '→'}
                         </a>
                       )}
                       {(p as any).tokenPaste && (
