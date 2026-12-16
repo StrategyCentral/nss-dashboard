@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { AccountSwitcher, SettingsMenu } from './_components/NavMenus';
+import { withAccount } from '@/lib/full-screen';
 
 // Canonical sidebar — see brain doc:
 // PROJECTS/ACE BUSINESS SUITE/ace-business-suite-architecture.md §4.1
@@ -68,10 +69,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, []);
 
   // Tell the Hub which page is open, so a refresh or a shared link lands on the same one.
+  // ACE staff also send the website they are in (?account=): the Hub's "Open full screen"
+  // opens a new tab without this frame's cookies, which would otherwise land on the first website.
   useEffect(() => {
     if (!embedded) return;
-    try { window.parent.postMessage({ type: 'ace-suite:navigate', path: pathname }, '*'); } catch {}
-  }, [embedded, pathname]);
+    const path = me?.platform ? withAccount(pathname, me.account?.id) : pathname;
+    try { window.parent.postMessage({ type: 'ace-suite:navigate', path }, '*'); } catch {}
+  }, [embedded, pathname, me]);
 
   async function logout() {
     await fetch('/api/auth/logout', { method: 'POST' });
